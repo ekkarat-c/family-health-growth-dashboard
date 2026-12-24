@@ -102,7 +102,24 @@
         </div>
 
 
-        <button type="button" onclick="openFamilyDataModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-sm">จัดการข้อมูล (Local)</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="sb-sync-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+            <span id="sb-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="sb-sync-text">ยังไม่เชื่อมต่อ Supabase</span>
+          </span>
+          <button type="button" onclick="openAddGrowthModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>บันทึกน้ำหนัก/ส่วนสูง</span>
+          </button>
+          <button type="button" id="sb-sync-btn" onclick="fetchFromSupabase(true)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-sm transition">
+            <i id="sb-sync-icon" data-lucide="refresh-cw" class="w-4 h-4 text-emerald-600"></i>
+            <span>ซิงก์</span>
+          </button>
+          <button type="button" onclick="openFamilyCfgModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-sm transition">
+            <i data-lucide="settings" class="w-4 h-4 text-slate-500"></i>
+            <span>ตั้งค่า</span>
+          </button>
+        </div>
         <!-- Child Selector Tabs -->
         <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80" role="tablist" aria-label="เลือกสมาชิกในครอบครัว">
           <button
@@ -118,7 +135,7 @@
             class="child-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium transition-all duration-200 flex items-center gap-1.5 text-slate-600 hover:text-slate-900"
           >
             <span class="w-2.5 h-2.5 rounded-full bg-peam"></span>
-            <span>👦 สมาชิกคนที่ 1</span>
+            <span id="tab-label-peam">👦 สมาชิกคนที่ 1</span>
           </button>
           <button
             id="btn-child-pie"
@@ -126,7 +143,7 @@
             class="child-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium transition-all duration-200 flex items-center gap-1.5 text-slate-600 hover:text-slate-900"
           >
             <span class="w-2.5 h-2.5 rounded-full bg-pie"></span>
-            <span>👧 สมาชิกคนที่ 2</span>
+            <span id="tab-label-pie">👧 สมาชิกคนที่ 2</span>
           </button>
         </div>
 
@@ -259,6 +276,41 @@
 
     </section>
 
+    <!-- GROWTH RECORDS HISTORY TABLE (Synced from Supabase public.growth_records) -->
+    <section aria-label="ประวัติการวัดน้ำหนักและส่วนสูง" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-emerald-500 inline-block"></span>
+            ประวัติการบันทึกน้ำหนักและส่วนสูง
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5" id="growth-table-meta">แสดงข้อมูลล่าสุดจาก Supabase (<code>public.growth_records</code>)</p>
+        </div>
+        <button type="button" onclick="openAddGrowthModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition self-start sm:self-center">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>เพิ่มรายการใหม่</span>
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200/80">
+            <tr>
+              <th class="py-3 px-4 font-heading">สมาชิก</th>
+              <th class="py-3 px-4 font-heading">วันที่วัด</th>
+              <th class="py-3 px-4 font-heading text-right">ส่วนสูง (ซม.)</th>
+              <th class="py-3 px-4 font-heading text-right">น้ำหนัก (กก.)</th>
+              <th class="py-3 px-4 font-heading">แหล่งข้อมูล</th>
+              <th class="py-3 px-4 font-heading">หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody id="growth-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <div id="growth-empty-state" class="p-6 text-center text-sm text-slate-500 hidden">
+        ยังไม่มีข้อมูลการเจริญเติบโต — กดปุ่ม <strong>ตั้งค่า</strong> เพื่อใส่ Supabase Key แล้วกด <strong>ซิงก์</strong> หรือกด <strong>บันทึกน้ำหนัก/ส่วนสูง</strong>
+      </div>
+    </section>
+
 
     <!-- BOTTOM ZONE: Vaccination Schedule & History Matrix -->
     <section aria-label="แผนการฉีดวัคซีนและประวัติการรับวัคซีน" class="space-y-6">
@@ -275,14 +327,14 @@
               <h2 class="text-base sm:text-lg font-bold text-slate-900">
                 ส่วนที่ A: แผนการฉีดวัคซีนที่ต้องทำ / นัดหมายถัดไป (Upcoming Plan)
               </h2>
-              <p class="text-xs sm:text-sm text-amber-900/80">
-                นัดหมายสำคัญ: <strong>วันเสาร์ที่ 19 ธันวาคม 2569 เวลา 09:00 – 11:00 น.</strong> (บันทึกใน Google Calendar เรียบร้อยแล้ว)
+              <p class="text-xs sm:text-sm text-amber-900/80" id="upcoming-subtitle">
+                ซิงก์จากตาราง <code>vaccination_records</code> บน Supabase (หรือข้อมูลในเบราว์เซอร์)
               </p>
             </div>
           </div>
           <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold bg-amber-100 text-amber-800 border border-amber-300 self-start sm:self-center">
             <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
-            <span id="upcoming-count-badge">6 รายการในแผน</span>
+            <span id="upcoming-count-badge">0 รายการในแผน</span>
           </span>
         </div>
 
@@ -425,20 +477,27 @@
 
 
     const FAMILY_DATA_STORAGE_KEY = 'family_health_growth_local_v1';
+    const FAMILY_SB_CFG_KEY = 'family_health_growth_supabase_cfg_v1';
+    const DEFAULT_SUPABASE_URL = 'https://bopmxaeijkqywojdbeyo.supabase.co';
+    const GROWTH_TABLE = 'growth_records';
+    const VACCINE_TABLE = 'vaccination_records';
+
     const DEFAULT_CHILDREN_PROFILES = {
       peam: {
         id: 'peam',
-        name: 'สมาชิกคนที่ 1 (Child 1)',
+        name: 'สมาชิกคนที่ 1',
         shortName: 'คนที่ 1',
+        memberNameDb: 'ภีม',
+        nicknameEnDb: 'Bhim',
         emoji: '👦',
-        dob: '—',
-        ageText: 'รอเพิ่มข้อมูล',
+        dob: '',
+        ageText: 'รอซิงก์ข้อมูล',
         birthStats: 'แรกเกิด: —',
         latestHeight: 0,
         heightPercentile: '—',
         latestWeight: 0,
         weightPercentile: '—',
-        proportionStatus: 'กรุณานำเข้าข้อมูลผ่านปุ่ม "จัดการข้อมูล (Local)"',
+        proportionStatus: 'กรุณาตั้งค่า Supabase Key',
         highlightNote: 'ไม่มีข้อมูลส่วนบุคคลถูกเก็บไว้ใน GitHub repository นี้',
         color: '#2563EB',
         bgLight: 'bg-blue-50/70',
@@ -448,17 +507,19 @@
       },
       pie: {
         id: 'pie',
-        name: 'สมาชิกคนที่ 2 (Child 2)',
+        name: 'สมาชิกคนที่ 2',
         shortName: 'คนที่ 2',
+        memberNameDb: 'พาย',
+        nicknameEnDb: 'Pi',
         emoji: '👧',
-        dob: '—',
-        ageText: 'รอเพิ่มข้อมูล',
+        dob: '',
+        ageText: 'รอซิงก์ข้อมูล',
         birthStats: 'แรกเกิด: —',
         latestHeight: 0,
         heightPercentile: '—',
         latestWeight: 0,
         weightPercentile: '—',
-        proportionStatus: 'กรุณานำเข้าข้อมูลผ่านปุ่ม "จัดการข้อมูล (Local)"',
+        proportionStatus: 'กรุณาตั้งค่า Supabase Key',
         highlightNote: 'ไม่มีข้อมูลส่วนบุคคลถูกเก็บไว้ใน GitHub repository นี้',
         color: '#DB2777',
         bgLight: 'bg-pink-50/70',
@@ -467,8 +528,94 @@
         nextApptShort: '—'
       }
     };
-    const DEFAULT_GROWTH_DATA = { peam: [], pie: [] };
-    const DEFAULT_VACCINE_RECORDS = [];
+
+    function getSupabaseCfg() {
+      try {
+        const raw = localStorage.getItem(FAMILY_SB_CFG_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return {
+            url: (p.url || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, ''),
+            anonKey: (p.anonKey || '').trim(),
+            dobPeam: (p.dobPeam || '').trim(),
+            dobPie: (p.dobPie || '').trim(),
+          };
+        }
+      } catch {}
+      return { url: DEFAULT_SUPABASE_URL, anonKey: '', dobPeam: '', dobPie: '' };
+    }
+
+    function saveSupabaseCfg(cfg) {
+      localStorage.setItem(FAMILY_SB_CFG_KEY, JSON.stringify({
+        url: (cfg.url || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, ''),
+        anonKey: (cfg.anonKey || '').trim(),
+        dobPeam: (cfg.dobPeam || '').trim(),
+        dobPie: (cfg.dobPie || '').trim(),
+      }));
+    }
+
+    function buildSupabaseHeaders(anonKey, extra = {}) {
+      const headers = {
+        'apikey': anonKey,
+        'Accept': 'application/json',
+        ...extra,
+      };
+      // Only send Authorization: Bearer for legacy JWT keys (eyJ...).
+      // Non-JWT sb_publishable_... keys work via apikey header; sending as Bearer causes HTTP 401.
+      if (anonKey && !anonKey.startsWith('sb_')) {
+        headers['Authorization'] = `Bearer ${anonKey}`;
+      }
+      return headers;
+    }
+
+    async function extractSupabaseError(res) {
+      let detail = res.statusText || 'Request failed';
+      try {
+        const errJson = await res.json();
+        if (errJson && (errJson.message || errJson.error || errJson.hint)) {
+          detail = [errJson.message || errJson.error, errJson.hint].filter(Boolean).join(' — ');
+        }
+      } catch {}
+      return `HTTP ${res.status} (${detail})`;
+    }
+
+    function showToast(msg, type = 'info') {
+      let container = document.getElementById('toast-container');
+      if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)]';
+        document.body.appendChild(container);
+      }
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        warning: 'bg-amber-500 text-white border-amber-600',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-slate-800 text-white border-slate-900',
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 5000);
+    }
+
+    function setSyncPill(mode, text) {
+      const pill = document.getElementById('sb-sync-pill');
+      const dot = document.getElementById('sb-sync-dot');
+      const label = document.getElementById('sb-sync-text');
+      if (!pill || !dot || !label) return;
+      const styles = {
+        live: ['bg-emerald-50 text-emerald-800 border-emerald-200', 'bg-emerald-500'],
+        loading: ['bg-blue-50 text-blue-700 border-blue-200', 'bg-blue-500 animate-pulse'],
+        warn: ['bg-amber-50 text-amber-800 border-amber-200', 'bg-amber-500'],
+        idle: ['bg-slate-100 text-slate-600 border-slate-200', 'bg-slate-400'],
+      };
+      const [pillCls, dotCls] = styles[mode] || styles.idle;
+      pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border ${pillCls}`;
+      dot.className = `w-2 h-2 rounded-full ${dotCls}`;
+      label.textContent = text;
+    }
 
     function loadFamilyLocalData() {
       try {
@@ -477,13 +624,33 @@
         return JSON.parse(raw);
       } catch { return null; }
     }
+
+    function mapMemberSlot(row) {
+      const combined = `${row.member_nickname_en || ''} ${row.member_name || ''}`.toLowerCase();
+      if (combined.includes('bhim') || combined.includes('peam') || combined.includes('ภีม')) return 'peam';
+      if (combined.includes('pi') || combined.includes('pie') || combined.includes('พาย')) return 'pie';
+      return 'peam';
+    }
+
+    function calcMonthsBetween(startIso, endIso) {
+      const a = new Date(startIso + 'T00:00:00');
+      const b = new Date(endIso + 'T00:00:00');
+      if (isNaN(a) || isNaN(b)) return 0;
+      const days = (b - a) / (1000 * 60 * 60 * 24);
+      return Math.max(0, Number((days / 30.4375).toFixed(2)));
+    }
+
     const _localFamily = loadFamilyLocalData();
-    const CHILDREN_PROFILES = (_localFamily && _localFamily.profiles) ? _localFamily.profiles : DEFAULT_CHILDREN_PROFILES;
-
-
-    // Growth Data Points (Age in months as X-axis for accurate proportional scaling)
-    const GROWTH_DATA = (_localFamily && _localFamily.growthData) ? _localFamily.growthData : DEFAULT_GROWTH_DATA;
-
+    let CHILDREN_PROFILES = (_localFamily && _localFamily.profiles)
+      ? JSON.parse(JSON.stringify(_localFamily.profiles))
+      : JSON.parse(JSON.stringify(DEFAULT_CHILDREN_PROFILES));
+    let GROWTH_DATA = (_localFamily && _localFamily.growthData)
+      ? JSON.parse(JSON.stringify(_localFamily.growthData))
+      : { peam: [], pie: [] };
+    let RAW_GROWTH_ROWS = [];
+    let VACCINE_RECORDS = (_localFamily && Array.isArray(_localFamily.vaccineRecords))
+      ? JSON.parse(JSON.stringify(_localFamily.vaccineRecords))
+      : [];
 
     // Thai Department of Health (กรมอนามัย พ.ศ. 2564) Standard Growth Reference Curves
     const THAI_GROWTH_STANDARDS = {
@@ -515,10 +682,144 @@
       }
     };
 
+    function applySupabaseGrowthRows(rows) {
+      RAW_GROWTH_ROWS = Array.isArray(rows) ? rows : [];
+      const cfg = getSupabaseCfg();
+      const grouped = { peam: [], pie: [] };
+      const names = { peam: null, pie: null };
 
-    // Complete Vaccination Records (Real data from pink health books + upcoming schedule)
-    const VACCINE_RECORDS = (_localFamily && Array.isArray(_localFamily.vaccineRecords)) ? _localFamily.vaccineRecords : DEFAULT_VACCINE_RECORDS;
+      RAW_GROWTH_ROWS.forEach(r => {
+        const slot = mapMemberSlot(r);
+        grouped[slot].push(r);
+        if (!names[slot] && r.member_name) {
+          names[slot] = {
+            memberName: r.member_name,
+            nicknameEn: r.member_nickname_en || (slot === 'peam' ? 'Bhim' : 'Pi'),
+          };
+        }
+      });
 
+      ['peam', 'pie'].forEach(slot => {
+        const list = grouped[slot].sort((a, b) => String(a.measured_date).localeCompare(String(b.measured_date)));
+        const prof = CHILDREN_PROFILES[slot];
+        if (names[slot]) {
+          prof.shortName = names[slot].memberName;
+          prof.name = `${names[slot].memberName} (${names[slot].nicknameEn})`;
+          prof.memberNameDb = names[slot].memberName;
+          prof.nicknameEnDb = names[slot].nicknameEn;
+        }
+        const configuredDob = slot === 'peam' ? cfg.dobPeam : cfg.dobPie;
+        const baseDate = configuredDob || (list.length ? list[0].measured_date : '');
+        if (configuredDob) {
+          prof.dob = configuredDob;
+          const curMonths = calcMonthsBetween(configuredDob, new Date().toISOString().slice(0, 10));
+          prof.ageText = formatMonthsToThaiAge(Math.round(curMonths));
+        }
+
+        GROWTH_DATA[slot] = list.map(r => {
+          const months = baseDate ? calcMonthsBetween(baseDate, r.measured_date) : 0;
+          return {
+            months,
+            measured_date: r.measured_date,
+            ageLabel: configuredDob ? `${formatMonthsToThaiAge(Math.round(months))} (${r.measured_date})` : r.measured_date,
+            height: r.height_cm != null ? Number(r.height_cm) : null,
+            weight: r.weight_kg != null ? Number(r.weight_kg) : null,
+            source: r.source || '',
+            notes: r.notes || '',
+          };
+        });
+
+        const latestH = [...list].reverse().find(r => r.height_cm != null);
+        const latestW = [...list].reverse().find(r => r.weight_kg != null);
+        const firstH = list.find(r => r.height_cm != null);
+        const firstW = list.find(r => r.weight_kg != null);
+        prof.latestHeight = latestH ? Number(latestH.height_cm) : 0;
+        prof.latestWeight = latestW ? Number(latestW.weight_kg) : 0;
+        prof.heightPercentile = latestH ? `วัด ${latestH.measured_date}` : '—';
+        prof.weightPercentile = latestW ? `วัด ${latestW.measured_date}` : '—';
+        if (firstH || firstW) {
+          prof.birthStats = `บันทึกแรก (${(firstH || firstW).measured_date}): ${firstH ? Number(firstH.height_cm).toFixed(1) + ' ซม.' : '—'} | ${firstW ? Number(firstW.weight_kg).toFixed(2) + ' กก.' : '—'}`;
+        }
+        prof.highlightNote = `ข้อมูลสดจาก Supabase (${list.length} รายการ)`;
+      });
+    }
+
+    function applySupabaseVaccineRows(rows) {
+      if (!Array.isArray(rows)) return;
+      VACCINE_RECORDS = rows.map(r => ({
+        child: mapMemberSlot(r),
+        status: r.status || 'completed',
+        priority: r.status !== 'completed' && Boolean(r.next_due_date),
+        disease: r.vaccine_name || r.disease_group || '-',
+        dose: r.dose_label || '-',
+        brand: r.brand_name || r.vaccine_code || '-',
+        date: r.administered_date || r.next_due_date || '-',
+        next_due_date: r.next_due_date || '',
+        age: r.age_at_dose || '-',
+        note: r.notes || r.hospital_or_clinic || '-',
+      }));
+    }
+
+    async function fetchFromSupabase(manualTrigger = false) {
+      const cfg = getSupabaseCfg();
+      if (!cfg.url || !cfg.anonKey) {
+        setSyncPill('idle', 'ยังไม่เชื่อมต่อ Supabase');
+        if (manualTrigger) openFamilyCfgModal();
+        return;
+      }
+
+      const icon = document.getElementById('sb-sync-icon');
+      if (icon) icon.classList.add('animate-spin');
+      setSyncPill('loading', 'กำลังซิงก์...');
+
+      try {
+        const headers = buildSupabaseHeaders(cfg.anonKey);
+        const growthRes = await fetch(`${cfg.url}/rest/v1/${GROWTH_TABLE}?select=*&order=measured_date.asc`, { headers });
+        if (!growthRes.ok) {
+          throw new Error(await extractSupabaseError(growthRes));
+        }
+        const growthRows = await growthRes.json();
+        applySupabaseGrowthRows(growthRows);
+
+        // Fetch vaccination_records gracefully (RLS may block anon SELECT until authenticated)
+        let vacCount = 0;
+        let vacBlockedMsg = '';
+        try {
+          const vacRes = await fetch(`${cfg.url}/rest/v1/${VACCINE_TABLE}?select=*`, { headers });
+          if (vacRes.ok) {
+            const vacRows = await vacRes.json();
+            applySupabaseVaccineRows(vacRows);
+            vacCount = Array.isArray(vacRows) ? vacRows.length : 0;
+          } else {
+            vacBlockedMsg = `วัคซีน: ${await extractSupabaseError(vacRes)}`;
+          }
+        } catch (ve) {
+          vacBlockedMsg = `วัคซีน: ${ve.message}`;
+        }
+
+        updateTabLabels();
+        renderAll();
+        if (vacBlockedMsg) {
+          setSyncPill('live', `Growth ${growthRows.length} รายการ (วัคซีนติด RLS)`);
+          if (manualTrigger) showToast(`ซิงก์ข้อมูลการเติบโตสำเร็จ (${growthRows.length} รายการ) • ${vacBlockedMsg}`, 'warning');
+        } else {
+          setSyncPill('live', `Supabase Live • ${growthRows.length} Growth / ${vacCount} วัคซีน`);
+          if (manualTrigger) showToast(`ซิงก์ข้อมูลจาก Supabase สำเร็จ (${growthRows.length} Growth, ${vacCount} วัคซีน)`, 'success');
+        }
+      } catch (err) {
+        setSyncPill('warn', 'ซิงก์ไม่สำเร็จ');
+        showToast(`ดึงข้อมูลจาก Supabase ไม่สำเร็จ: ${err.message}`, 'error');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    function updateTabLabels() {
+      const p1 = document.getElementById('tab-label-peam');
+      const p2 = document.getElementById('tab-label-pie');
+      if (p1) p1.textContent = `👦 ${CHILDREN_PROFILES.peam.shortName}`;
+      if (p2) p2.textContent = `👧 ${CHILDREN_PROFILES.pie.shortName}`;
+    }
 
     // =========================================================================
     // 2. APPLICATION STATE & FILTER CONTROLLERS
@@ -584,11 +885,9 @@
       const container = document.getElementById('profile-banner');
       const keys = currentChild === 'all' ? ['peam', 'pie'] : [currentChild];
 
-
       container.className = keys.length === 1
         ? 'grid grid-cols-1 gap-4'
         : 'grid grid-cols-1 md:grid-cols-2 gap-4';
-
 
       container.innerHTML = keys.map(key => {
         const p = CHILDREN_PROFILES[key];
@@ -606,7 +905,7 @@
                   </span>
                 </div>
                 <p class="text-xs text-slate-600 mt-1">
-                  วันเกิด: <strong>${p.dob}</strong> • ${p.birthStats}
+                  วันเกิด: <strong>${p.dob || '—'}</strong> • ${p.birthStats}
                 </p>
                 <p class="text-xs text-slate-700 mt-1.5 leading-relaxed">
                   ✨ ${p.highlightNote}
@@ -625,7 +924,6 @@
     function renderKPICards() {
       const keys = currentChild === 'all' ? ['peam', 'pie'] : [currentChild];
 
-
       // Card 1: Height
       document.getElementById('kpi-height-content').innerHTML = keys.map(k => {
         const p = CHILDREN_PROFILES[k];
@@ -633,7 +931,7 @@
           <div class="flex items-baseline justify-between gap-2 ${keys.length > 1 ? 'py-1 border-b last:border-b-0 border-slate-100' : ''}">
             <div>
               ${keys.length > 1 ? `<span class="text-xs font-heading font-semibold text-slate-500 mr-1.5">${p.emoji} ${p.shortName}:</span>` : ''}
-              <span class="text-xl sm:text-2xl font-heading font-bold text-slate-900">${p.latestHeight.toFixed(1)}</span>
+              <span class="text-xl sm:text-2xl font-heading font-bold text-slate-900">${p.latestHeight ? p.latestHeight.toFixed(1) : '—'}</span>
               <span class="text-xs font-medium text-slate-500">ซม.</span>
             </div>
             <span class="text-[11px] font-heading font-semibold px-2 py-0.5 rounded-md ${p.badgeClass}">
@@ -643,7 +941,6 @@
         `;
       }).join('');
 
-
       // Card 2: Weight
       document.getElementById('kpi-weight-content').innerHTML = keys.map(k => {
         const p = CHILDREN_PROFILES[k];
@@ -651,7 +948,7 @@
           <div class="flex items-baseline justify-between gap-2 ${keys.length > 1 ? 'py-1 border-b last:border-b-0 border-slate-100' : ''}">
             <div>
               ${keys.length > 1 ? `<span class="text-xs font-heading font-semibold text-slate-500 mr-1.5">${p.emoji} ${p.shortName}:</span>` : ''}
-              <span class="text-xl sm:text-2xl font-heading font-bold text-slate-900">${p.latestWeight.toFixed(1)}</span>
+              <span class="text-xl sm:text-2xl font-heading font-bold text-slate-900">${p.latestWeight ? p.latestWeight.toFixed(2) : '—'}</span>
               <span class="text-xs font-medium text-slate-500">กก.</span>
             </div>
             <span class="text-[11px] font-heading font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -661,17 +958,16 @@
         `;
       }).join('');
 
-
       // Card 3: Vaccination Completion
       document.getElementById('kpi-vaccine-content').innerHTML = keys.map(k => {
         const p = CHILDREN_PROFILES[k];
         const total = VACCINE_RECORDS.filter(v => v.child === k).length;
         const done = VACCINE_RECORDS.filter(v => v.child === k && v.status === 'completed').length;
-        const pct = Math.round((done / total) * 100);
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
         return `
           <div class="${keys.length > 1 ? 'py-1 border-b last:border-b-0 border-slate-100' : ''}">
             <div class="flex items-baseline justify-between">
-              <span class="text-xs font-heading font-semibold text-slate-600">${p.emoji} {done}/${total}</strong> รายการ</span>
+              <span class="text-xs font-heading font-semibold text-slate-600">${p.emoji} ${p.shortName}: <strong>${done}/${total}</strong> รายการ</span>
               <span class="text-sm font-heading font-bold text-green-700">${pct}%</span>
             </div>
             <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
@@ -681,22 +977,20 @@
         `;
       }).join('');
 
-
       // Card 4: Next Appointment
+      const upcoming = VACCINE_RECORDS.filter(v => v.status === 'scheduled' && v.next_due_date)
+        .sort((a, b) => String(a.next_due_date).localeCompare(String(b.next_due_date)));
+      const nextDate = upcoming.length ? upcoming[0].next_due_date : 'ยังไม่มีนัดหมาย';
       const apptLines = keys.map(k => {
         const p = CHILDREN_PROFILES[k];
-        return `<li class="text-xs text-amber-900 leading-snug"><strong>${p.emoji} ${p.shortName}:</strong> ${p.nextApptShort}</li>`;
+        const nextForChild = upcoming.find(v => v.child === k);
+        return `<li class="text-xs text-amber-900 leading-snug"><strong>${p.emoji} ${p.shortName}:</strong> ${nextForChild ? nextForChild.disease : p.nextApptShort}</li>`;
       }).join('');
 
-
       document.getElementById('kpi-appointment-content').innerHTML = `
-        <div class="text-base sm:text-lg font-heading font-bold text-amber-950">
-          เสาร์ 19 ธ.ค. 2569
-        </div>
-        <p class="text-[11px] font-medium text-amber-800">เวลา 09:00 – 11:00 น. (อีก 4 วัน)</p>
-        <ul class="space-y-1 pt-1 border-t border-amber-200/70">
-          ${apptLines}
-        </ul>
+        <div class="text-base sm:text-lg font-heading font-bold text-amber-950">${nextDate}</div>
+        <p class="text-[11px] font-medium text-amber-800">${upcoming.length ? `${upcoming.length} รายการรอฉีด` : 'ซิงก์จาก Supabase vaccination_records'}</p>
+        <ul class="space-y-1 pt-1 border-t border-amber-200/70">${apptLines}</ul>
       `;
     }
 
@@ -712,18 +1006,12 @@
       return remMonths === 0 ? `${years} ปี` : `${years} ปี ${remMonths} ด.`;
     }
 
-
-    // Interpolate Thai Median (P50) at any given month for exact tooltip comparison
     function getInterpolatedMedian(gender, metric, targetMonth) {
       const ref = THAI_GROWTH_STANDARDS[gender];
       const mArr = ref.months;
       const vArr = ref[metric].p50;
-
-
       if (targetMonth <= mArr[0]) return vArr[0];
       if (targetMonth >= mArr[mArr.length - 1]) return vArr[vArr.length - 1];
-
-
       for (let i = 0; i < mArr.length - 1; i++) {
         if (targetMonth >= mArr[i] && targetMonth <= mArr[i + 1]) {
           const ratio = (targetMonth - mArr[i]) / (mArr[i + 1] - mArr[i]);
@@ -733,88 +1021,27 @@
       return vArr[vArr.length - 1];
     }
 
-
-    // Build Thai Department of Health Reference Band (P3 to P97) and Median (P50) datasets
     function buildThaiStandardDatasets(gender, metric, genderLabel) {
       const ref = THAI_GROWTH_STANDARDS[gender];
-      const p97Points = ref.months.map((m, idx) => ({
-        x: m,
-        y: ref[metric].p97[idx],
-        ageLabel: formatMonthsToThaiAge(m),
-        isRef: true
-      }));
-      const p50Points = ref.months.map((m, idx) => ({
-        x: m,
-        y: ref[metric].p50[idx],
-        ageLabel: formatMonthsToThaiAge(m),
-        isRef: true
-      }));
-      const p3Points = ref.months.map((m, idx) => ({
-        x: m,
-        y: ref[metric].p3[idx],
-        ageLabel: formatMonthsToThaiAge(m),
-        isRef: true
-      }));
-
-
+      const p97Points = ref.months.map((m, idx) => ({ x: m, y: ref[metric].p97[idx], ageLabel: formatMonthsToThaiAge(m), isRef: true }));
+      const p50Points = ref.months.map((m, idx) => ({ x: m, y: ref[metric].p50[idx], ageLabel: formatMonthsToThaiAge(m), isRef: true }));
+      const p3Points = ref.months.map((m, idx) => ({ x: m, y: ref[metric].p3[idx], ageLabel: formatMonthsToThaiAge(m), isRef: true }));
       return [
-        {
-          label: `เกณฑ์บน P97 (+2SD) ${genderLabel}`,
-          data: p97Points,
-          borderColor: 'rgba(16, 185, 129, 0.55)',
-          backgroundColor: 'rgba(16, 185, 129, 0.11)',
-          borderWidth: 1.5,
-          borderDash: [4, 4],
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          tension: 0.3,
-          fill: '+2', // Fill down to P3 dataset to form shaded normal zone
-          order: 10
-        },
-        {
-          label: `ค่าเฉลี่ยมาตรฐานไทย P50 ${genderLabel}`,
-          data: p50Points,
-          borderColor: '#059669',
-          backgroundColor: 'transparent',
-          borderWidth: 2,
-          borderDash: [6, 4],
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          tension: 0.3,
-          fill: false,
-          order: 9
-        },
-        {
-          label: `เกณฑ์ล่าง P3 (-2SD) ${genderLabel}`,
-          data: p3Points,
-          borderColor: 'rgba(16, 185, 129, 0.55)',
-          backgroundColor: 'transparent',
-          borderWidth: 1.5,
-          borderDash: [4, 4],
-          pointRadius: 0,
-          pointHoverRadius: 4,
-          tension: 0.3,
-          fill: false,
-          order: 11
-        }
+        { label: `เกณฑ์บน P97 (+2SD) ${genderLabel}`, data: p97Points, borderColor: 'rgba(16, 185, 129, 0.55)', backgroundColor: 'rgba(16, 185, 129, 0.11)', borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0, pointHoverRadius: 4, tension: 0.3, fill: '+2', order: 10 },
+        { label: `ค่าเฉลี่ยมาตรฐานไทย P50 ${genderLabel}`, data: p50Points, borderColor: '#059669', backgroundColor: 'transparent', borderWidth: 2, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 4, tension: 0.3, fill: false, order: 9 },
+        { label: `เกณฑ์ล่าง P3 (-2SD) ${genderLabel}`, data: p3Points, borderColor: 'rgba(16, 185, 129, 0.55)', backgroundColor: 'transparent', borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0, pointHoverRadius: 4, tension: 0.3, fill: false, order: 11 }
       ];
     }
-
 
     function renderCharts() {
       const showPeam = currentChild === 'all' || currentChild === 'peam';
       const showPie  = currentChild === 'all' || currentChild === 'pie';
-
-
-      // Reference gender: Boys when viewing Peam or Both (full 0-122m span), Girls when viewing Pie
       const refGender = currentChild === 'pie' ? 'girls' : 'boys';
       const refGenderLabel = currentChild === 'pie' ? '(เด็กหญิงไทย)' : (currentChild === 'peam' ? '(เด็กชายไทย)' : '(อ้างอิงเด็กไทย)');
 
-
-      // Update Legend Badges
       const legendHTML = `
-        ${showPeam ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200"><span class="w-2 h-2 rounded-full bg-peam"></span>ภีม</span>` : ''}
-        ${showPie ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-200"><span class="w-2 h-2 rounded-full bg-pie"></span>พาย</span>` : ''}
+        ${showPeam ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200"><span class="w-2 h-2 rounded-full bg-peam"></span>${CHILDREN_PROFILES.peam.shortName}</span>` : ''}
+        ${showPie ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-200"><span class="w-2 h-2 rounded-full bg-pie"></span>${CHILDREN_PROFILES.pie.shortName}</span>` : ''}
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
           <span class="w-3 h-2 rounded-xs bg-emerald-400/40 border border-emerald-500 border-dashed"></span>
           โซนสมส่วนไทย (P3–P97)
@@ -823,114 +1050,57 @@
       document.getElementById('height-legend-badges').innerHTML = legendHTML;
       document.getElementById('weight-legend-badges').innerHTML = legendHTML;
 
-
-      // Update Reference Captions under charts
       const captionText = currentChild === 'all'
         ? `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span> แถบสีเขียวอ่อนคือเกณฑ์มาตรฐานกรมอนามัย พ.ศ. 2564 (P3–P97) และเส้นประสีเขียวเข้มคือค่าเฉลี่ยกลางเด็กไทย (P50) • เลือกดูรายคนเพื่อเทียบเพศชาย/หญิงเฉพาะตัว`
         : `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span> แถบสีเขียวอ่อนแสดงช่วงเกณฑ์ปกติ ${refGenderLabel} ตามมาตรฐานกรมอนามัย พ.ศ. 2564 (P3 ถึง P97) และเส้นประสีเขียวคือค่ากลาง P50`;
       document.getElementById('height-ref-caption').innerHTML = captionText;
       document.getElementById('weight-ref-caption').innerHTML = captionText;
 
-
-      // Build Datasets for Height
-      const heightDatasets = [
-        ...buildThaiStandardDatasets(refGender, 'height', refGenderLabel)
-      ];
+      const heightDatasets = [...buildThaiStandardDatasets(refGender, 'height', refGenderLabel)];
       if (showPeam) {
         heightDatasets.push({
-          label: 'สมาชิกคนที่ 1 (ซม.)',
-          gender: 'boys',
-          data: GROWTH_DATA.peam.map(d => ({ x: d.months, y: d.height, ageLabel: d.ageLabel })),
-          borderColor: '#2563EB',
-          backgroundColor: 'rgba(37, 99, 235, 0.15)',
-          pointBackgroundColor: '#2563EB',
-          pointBorderColor: '#FFFFFF',
-          pointBorderWidth: 2,
-          pointRadius: 5,
-          pointHoverRadius: 7.5,
-          borderWidth: 3,
-          tension: 0.25,
-          fill: false,
-          order: 1
+          label: `${CHILDREN_PROFILES.peam.shortName} (ซม.)`, gender: 'boys',
+          data: (GROWTH_DATA.peam || []).filter(d => d.height != null).map(d => ({ x: d.months, y: d.height, ageLabel: d.ageLabel })),
+          borderColor: '#2563EB', backgroundColor: 'rgba(37, 99, 235, 0.15)', pointBackgroundColor: '#2563EB', pointBorderColor: '#FFFFFF', pointBorderWidth: 2, pointRadius: 5, pointHoverRadius: 7.5, borderWidth: 3, tension: 0.25, fill: false, order: 1
         });
       }
       if (showPie) {
         heightDatasets.push({
-          label: 'สมาชิกคนที่ 2 (ซม.)',
-          gender: 'girls',
-          data: GROWTH_DATA.pie.map(d => ({ x: d.months, y: d.height, ageLabel: d.ageLabel })),
-          borderColor: '#DB2777',
-          backgroundColor: 'rgba(219, 39, 119, 0.15)',
-          pointBackgroundColor: '#DB2777',
-          pointBorderColor: '#FFFFFF',
-          pointBorderWidth: 2,
-          pointRadius: 5,
-          pointHoverRadius: 7.5,
-          borderWidth: 3,
-          tension: 0.25,
-          fill: false,
-          order: 2
+          label: `${CHILDREN_PROFILES.pie.shortName} (ซม.)`, gender: 'girls',
+          data: (GROWTH_DATA.pie || []).filter(d => d.height != null).map(d => ({ x: d.months, y: d.height, ageLabel: d.ageLabel })),
+          borderColor: '#DB2777', backgroundColor: 'rgba(219, 39, 119, 0.15)', pointBackgroundColor: '#DB2777', pointBorderColor: '#FFFFFF', pointBorderWidth: 2, pointRadius: 5, pointHoverRadius: 7.5, borderWidth: 3, tension: 0.25, fill: false, order: 2
         });
       }
 
-
-      // Build Datasets for Weight
-      const weightDatasets = [
-        ...buildThaiStandardDatasets(refGender, 'weight', refGenderLabel)
-      ];
+      const weightDatasets = [...buildThaiStandardDatasets(refGender, 'weight', refGenderLabel)];
       if (showPeam) {
         weightDatasets.push({
-          label: 'สมาชิกคนที่ 1 (กก.)',
-          gender: 'boys',
-          data: GROWTH_DATA.peam.map(d => ({ x: d.months, y: d.weight, ageLabel: d.ageLabel })),
-          borderColor: '#2563EB',
-          backgroundColor: 'rgba(37, 99, 235, 0.15)',
-          pointBackgroundColor: '#2563EB',
-          pointBorderColor: '#FFFFFF',
-          pointBorderWidth: 2,
-          pointRadius: 5,
-          pointHoverRadius: 7.5,
-          borderWidth: 3,
-          tension: 0.25,
-          fill: false,
-          order: 1
+          label: `${CHILDREN_PROFILES.peam.shortName} (กก.)`, gender: 'boys',
+          data: (GROWTH_DATA.peam || []).filter(d => d.weight != null).map(d => ({ x: d.months, y: d.weight, ageLabel: d.ageLabel })),
+          borderColor: '#2563EB', backgroundColor: 'rgba(37, 99, 235, 0.15)', pointBackgroundColor: '#2563EB', pointBorderColor: '#FFFFFF', pointBorderWidth: 2, pointRadius: 5, pointHoverRadius: 7.5, borderWidth: 3, tension: 0.25, fill: false, order: 1
         });
       }
       if (showPie) {
         weightDatasets.push({
-          label: 'สมาชิกคนที่ 2 (กก.)',
-          gender: 'girls',
-          data: GROWTH_DATA.pie.map(d => ({ x: d.months, y: d.weight, ageLabel: d.ageLabel })),
-          borderColor: '#DB2777',
-          backgroundColor: 'rgba(219, 39, 119, 0.15)',
-          pointBackgroundColor: '#DB2777',
-          pointBorderColor: '#FFFFFF',
-          pointBorderWidth: 2,
-          pointRadius: 5,
-          pointHoverRadius: 7.5,
-          borderWidth: 3,
-          tension: 0.25,
-          fill: false,
-          order: 2
+          label: `${CHILDREN_PROFILES.pie.shortName} (กก.)`, gender: 'girls',
+          data: (GROWTH_DATA.pie || []).filter(d => d.weight != null).map(d => ({ x: d.months, y: d.weight, ageLabel: d.ageLabel })),
+          borderColor: '#DB2777', backgroundColor: 'rgba(219, 39, 119, 0.15)', pointBackgroundColor: '#DB2777', pointBorderColor: '#FFFFFF', pointBorderWidth: 2, pointRadius: 5, pointHoverRadius: 7.5, borderWidth: 3, tension: 0.25, fill: false, order: 2
         });
       }
 
-
-      const maxMonths = currentChild === 'pie' ? 90 : 126;
-
+      const maxDataMonths = Math.max(
+        0,
+        ...(GROWTH_DATA.peam || []).map(d => d.months || 0),
+        ...(GROWTH_DATA.pie || []).map(d => d.months || 0)
+      );
+      const maxMonths = Math.max(currentChild === 'pie' ? 90 : 126, Math.ceil(maxDataMonths / 12) * 12);
 
       const commonOptions = (yLabel, unit, metricKey) => ({
         responsive: true,
         maintainAspectRatio: false,
-        interaction: {
-          mode: 'nearest',
-          intersect: false,
-          axis: 'xy'
-        },
+        interaction: { mode: 'nearest', intersect: false, axis: 'xy' },
         plugins: {
-          legend: {
-            display: false
-          },
+          legend: { display: false },
           tooltip: {
             backgroundColor: 'rgba(15, 23, 42, 0.96)',
             titleFont: { family: 'Prompt', size: 13, weight: '600' },
@@ -941,18 +1111,14 @@
               title: function(context) {
                 const item = context[0];
                 const raw = item.raw;
-                if (raw.isRef) {
-                  return `${item.dataset.label} • อายุ ${raw.ageLabel}`;
-                }
-                return `${item.dataset.label.split(' ')[0]} • อายุ ${raw.ageLabel}`;
+                return raw.isRef
+                  ? `${item.dataset.label} • อายุ ${raw.ageLabel}`
+                  : `${item.dataset.label.split(' ')[0]} • ${raw.ageLabel}`;
               },
               label: function(context) {
                 const raw = context.raw;
                 const val = context.parsed.y.toFixed(unit === 'กก.' ? 2 : 1);
-                if (raw.isRef) {
-                  return ` เกณฑ์อ้างอิง: ${val} ${unit}`;
-                }
-                return ` ${yLabel}จริง: ${val} ${unit}`;
+                return raw.isRef ? ` เกณฑ์อ้างอิง: ${val} ${unit}` : ` ${yLabel}จริง: ${val} ${unit}`;
               },
               afterLabel: function(context) {
                 const raw = context.raw;
@@ -969,67 +1135,66 @@
         },
         scales: {
           x: {
-            type: 'linear',
-            min: 0,
-            max: maxMonths,
-            title: {
-              display: true,
-              text: 'ช่วงอายุ (เดือน / ปี)',
-              font: { family: 'Prompt', size: 12, weight: '500' },
-              color: '#64748B'
-            },
-            ticks: {
-              stepSize: 12,
-              font: { family: 'Sarabun', size: 11 },
-              color: '#64748B',
-              callback: function(value) {
-                return formatMonthsToThaiAge(value);
-              }
-            },
-            grid: {
-              color: '#F1F5F9'
-            }
+            type: 'linear', min: 0, max: maxMonths,
+            title: { display: true, text: 'ช่วงอายุ (เดือน / ปี)', font: { family: 'Prompt', size: 12, weight: '500' }, color: '#64748B' },
+            ticks: { stepSize: 12, font: { family: 'Sarabun', size: 11 }, color: '#64748B', callback: v => formatMonthsToThaiAge(v) },
+            grid: { color: '#F1F5F9' }
           },
           y: {
-            title: {
-              display: true,
-              text: `{unit})`,
-              font: { family: 'Prompt', size: 12, weight: '500' },
-              color: '#64748B'
-            },
-            ticks: {
-              font: { family: 'Sarabun', size: 11 },
-              color: '#64748B'
-            },
-            grid: {
-              color: '#F1F5F9'
-            }
+            title: { display: true, text: `${yLabel} (${unit})`, font: { family: 'Prompt', size: 12, weight: '500' }, color: '#64748B' },
+            ticks: { font: { family: 'Sarabun', size: 11 }, color: '#64748B' },
+            grid: { color: '#F1F5F9' }
           }
         }
       });
 
-
-      // Destroy old instances before recreating
       if (heightChartInstance) heightChartInstance.destroy();
       if (weightChartInstance) weightChartInstance.destroy();
-
-
-      const ctxHeight = document.getElementById('heightChart').getContext('2d');
-      heightChartInstance = new Chart(ctxHeight, {
-        type: 'line',
-        data: { datasets: heightDatasets },
-        options: commonOptions('ส่วนสูง', 'ซม.', 'height')
+      heightChartInstance = new Chart(document.getElementById('heightChart').getContext('2d'), {
+        type: 'line', data: { datasets: heightDatasets }, options: commonOptions('ส่วนสูง', 'ซม.', 'height')
       });
-
-
-      const ctxWeight = document.getElementById('weightChart').getContext('2d');
-      weightChartInstance = new Chart(ctxWeight, {
-        type: 'line',
-        data: { datasets: weightDatasets },
-        options: commonOptions('น้ำหนัก', 'กก.', 'weight')
+      weightChartInstance = new Chart(document.getElementById('weightChart').getContext('2d'), {
+        type: 'line', data: { datasets: weightDatasets }, options: commonOptions('น้ำหนัก', 'กก.', 'weight')
       });
     }
 
+    function renderGrowthTable() {
+      const tbody = document.getElementById('growth-table-body');
+      const empty = document.getElementById('growth-empty-state');
+      const meta = document.getElementById('growth-table-meta');
+      if (!tbody || !empty) return;
+
+      const rows = RAW_GROWTH_ROWS
+        .filter(r => currentChild === 'all' || mapMemberSlot(r) === currentChild)
+        .sort((a, b) => String(b.measured_date).localeCompare(String(a.measured_date)));
+
+      if (meta) {
+        meta.innerHTML = `แสดง ${rows.length} รายการล่าสุด (จาก Supabase <code>public.growth_records</code>)`;
+      }
+      if (rows.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      tbody.innerHTML = rows.slice(0, 50).map(r => {
+        const slot = mapMemberSlot(r);
+        const isPeam = slot === 'peam';
+        const pill = isPeam
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-heading font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">👦 ${r.member_name}</span>`
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-heading font-semibold bg-pink-50 text-pink-700 border border-pink-200 whitespace-nowrap">👧 ${r.member_name}</span>`;
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-2.5 px-4">${pill}</td>
+            <td class="py-2.5 px-4 font-medium text-slate-800 whitespace-nowrap tabular-nums">${r.measured_date}</td>
+            <td class="py-2.5 px-4 text-right font-semibold text-blue-700 tabular-nums">${r.height_cm != null ? Number(r.height_cm).toFixed(1) : '—'}</td>
+            <td class="py-2.5 px-4 text-right font-semibold text-emerald-700 tabular-nums">${r.weight_kg != null ? Number(r.weight_kg).toFixed(2) : '—'}</td>
+            <td class="py-2.5 px-4 text-xs text-slate-600">${r.source || '—'}</td>
+            <td class="py-2.5 px-4 text-xs text-slate-500">${r.notes || '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
 
     // =========================================================================
     // 6. RENDER UPCOMING PLAN (SECTION A) & VACCINATION TABLE (SECTION B)
@@ -1037,45 +1202,28 @@
     function renderUpcomingPlan() {
       const grid = document.getElementById('upcoming-cards-grid');
       const countBadge = document.getElementById('upcoming-count-badge');
-
-
       const upcomingItems = VACCINE_RECORDS.filter(v => {
         const matchChild = currentChild === 'all' || v.child === currentChild;
         return v.status === 'scheduled' && matchChild;
       });
-
-
       countBadge.textContent = `${upcomingItems.length} รายการในแผน`;
-
-
       grid.innerHTML = upcomingItems.map(item => {
         const isPeam = item.child === 'peam';
         const childBadge = isPeam
           ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-heading font-semibold bg-blue-100 text-blue-800 border border-blue-200">👦 ${CHILDREN_PROFILES.peam.shortName}</span>`
           : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-heading font-semibold bg-pink-100 text-pink-800 border border-pink-200">👧 ${CHILDREN_PROFILES.pie.shortName}</span>`;
-
-
         const cardBorder = item.priority
           ? 'border-amber-400 bg-white ring-2 ring-amber-400/20 shadow-sm'
           : 'border-slate-200 bg-white';
-
-
         return `
           <div class="rounded-xl border ${cardBorder} p-4 flex flex-col justify-between gap-3 transition-all hover:shadow-md">
             <div>
               <div class="flex items-center justify-between gap-2 mb-2">
                 ${childBadge}
-                ${item.priority
-                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-heading font-bold bg-amber-500 text-white">📅 นัด 19 ธ.ค. 69</span>`
-                  : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-heading font-medium bg-amber-100 text-amber-800">แผนติดตาม</span>`
-                }
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-heading font-medium bg-amber-100 text-amber-800">แผนติดตาม</span>
               </div>
-              <h3 class="text-sm font-heading font-bold text-slate-900 leading-snug">
-                ${item.disease}
-              </h3>
-              <p class="text-xs text-slate-600 mt-1">
-                <strong>ชนิด/ยี่ห้อ:</strong> ${item.brand} • <strong>เข็ม:</strong> ${item.dose}
-              </p>
+              <h3 class="text-sm font-heading font-bold text-slate-900 leading-snug">${item.disease}</h3>
+              <p class="text-xs text-slate-600 mt-1"><strong>ชนิด/ยี่ห้อ:</strong> ${item.brand} • <strong>เข็ม:</strong> ${item.dose}</p>
             </div>
             <div class="pt-2.5 border-t border-slate-100 flex flex-col gap-1 text-xs">
               <div class="flex items-center justify-between text-amber-900 font-medium">
@@ -1089,67 +1237,49 @@
       }).join('');
     }
 
-
     function renderVaccineTable() {
       const tbody = document.getElementById('vaccine-table-body');
       const emptyState = document.getElementById('empty-state');
       const showingText = document.getElementById('table-showing-text');
-
 
       const filtered = VACCINE_RECORDS.filter(item => {
         const matchChild = currentChild === 'all' || item.child === currentChild;
         const matchStatus = currentStatus === 'all' || item.status === currentStatus;
         const matchSearch =
           searchQuery === '' ||
-          item.disease.toLowerCase().includes(searchQuery) ||
-          item.brand.toLowerCase().includes(searchQuery) ||
-          item.dose.toLowerCase().includes(searchQuery) ||
-          item.note.toLowerCase().includes(searchQuery) ||
-          item.date.toLowerCase().includes(searchQuery);
-
-
+          String(item.disease).toLowerCase().includes(searchQuery) ||
+          String(item.brand).toLowerCase().includes(searchQuery) ||
+          String(item.dose).toLowerCase().includes(searchQuery) ||
+          String(item.note).toLowerCase().includes(searchQuery) ||
+          String(item.date).toLowerCase().includes(searchQuery);
         return matchChild && matchStatus && matchSearch;
       });
 
-
       showingText.textContent = `แสดง ${filtered.length} รายการ (จากทั้งหมด ${VACCINE_RECORDS.length} รายการ)`;
-
-
       if (filtered.length === 0) {
         tbody.innerHTML = '';
         emptyState.classList.remove('hidden');
         return;
       }
-
-
       emptyState.classList.add('hidden');
-
 
       tbody.innerHTML = filtered.map(item => {
         const isPeam = item.child === 'peam';
         const isCompleted = item.status === 'completed';
-
-
         const memberPill = isPeam
-          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-peam"></span>ภีม</span>`
-          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-pink-50 text-pink-700 border border-pink-200 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-pie"></span>พาย</span>`;
-
-
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-peam"></span>${CHILDREN_PROFILES.peam.shortName}</span>`
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-pink-50 text-pink-700 border border-pink-200 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-pie"></span>${CHILDREN_PROFILES.pie.shortName}</span>`;
         const statusBadge = isCompleted
           ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-green-50 text-green-700 border border-green-200 whitespace-nowrap">✅ ฉีดแล้ว</span>`
           : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">📅 แผน / รอฉีด</span>`;
-
-
         const rowHighlight = !isCompleted ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'hover:bg-slate-50/80';
-
-
         return `
           <tr class="${rowHighlight} transition-colors">
             <td class="py-3 px-4 align-top">${memberPill}</td>
             <td class="py-3 px-4 align-top font-semibold text-slate-900">${item.disease}</td>
             <td class="py-3 px-4 align-top text-slate-700 whitespace-nowrap">${item.dose}</td>
             <td class="py-3 px-4 align-top font-medium text-slate-800 whitespace-nowrap">${item.brand}</td>
-            <td class="py-3 px-4 align-top whitespace-nowrap {item.date}</td>
+            <td class="py-3 px-4 align-top whitespace-nowrap ${!isCompleted ? 'font-bold text-amber-800' : 'text-slate-700'}">${item.date}</td>
             <td class="py-3 px-4 align-top text-slate-600 whitespace-nowrap">${item.age}</td>
             <td class="py-3 px-4 align-top">${statusBadge}</td>
             <td class="py-3 px-4 align-top text-xs text-slate-500">${item.note}</td>
@@ -1158,7 +1288,6 @@
       }).join('');
     }
 
-
     // =========================================================================
     // 7. MASTER RENDER & INITIALIZATION
     // =========================================================================
@@ -1166,21 +1295,105 @@
       renderProfileBanner();
       renderKPICards();
       renderCharts();
+      renderGrowthTable();
       renderUpcomingPlan();
       renderVaccineTable();
-      // Re-initialize Lucide icons after DOM updates
-      if (window.lucide) {
-        lucide.createIcons();
-      }
+      if (window.lucide) lucide.createIcons();
     }
 
-
     window.addEventListener('DOMContentLoaded', () => {
+      updateTabLabels();
       renderAll();
+      const cfg = getSupabaseCfg();
+      if (cfg.url && cfg.anonKey) {
+        fetchFromSupabase(false);
+      }
     });
   </script>
 
-  <!-- Local Data Import Modal (Approach A: stays in browser localStorage only) -->
+  <!-- Add Growth Measurement Modal (POST to Supabase public.growth_records) -->
+  <div id="addGrowthModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="addGrowthForm" class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-base font-heading font-bold text-slate-900">บันทึกน้ำหนักและส่วนสูง</h2>
+          <p class="text-xs text-slate-500">บันทึกลงตาราง <code>public.growth_records</code> บน Supabase</p>
+        </div>
+        <button type="button" onclick="closeAddGrowthModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <div>
+        <label for="gm-member" class="block text-xs font-medium text-slate-700 mb-1">สมาชิก</label>
+        <select id="gm-member" required class="w-full px-3 py-2.5 rounded-xl text-sm border border-slate-300 bg-slate-50 text-slate-900">
+          <option value="peam">👦 สมาชิกคนที่ 1</option>
+          <option value="pie">👧 สมาชิกคนที่ 2</option>
+        </select>
+      </div>
+      <div>
+        <label for="gm-date" class="block text-xs font-medium text-slate-700 mb-1">วันที่วัด</label>
+        <input id="gm-date" type="date" required class="w-full px-3 py-2.5 rounded-xl text-sm border border-slate-300 bg-slate-50 text-slate-900" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="gm-weight" class="block text-xs font-medium text-slate-700 mb-1">น้ำหนัก (กก.)</label>
+          <input id="gm-weight" type="number" step="0.01" min="0" max="200" placeholder="เช่น 25.40" class="w-full px-3 py-2.5 rounded-xl text-sm border border-slate-300 bg-slate-50 text-slate-900" />
+        </div>
+        <div>
+          <label for="gm-height" class="block text-xs font-medium text-slate-700 mb-1">ส่วนสูง (ซม.)</label>
+          <input id="gm-height" type="number" step="0.1" min="0" max="250" placeholder="เช่น 130.5" class="w-full px-3 py-2.5 rounded-xl text-sm border border-slate-300 bg-slate-50 text-slate-900" />
+        </div>
+      </div>
+      <div>
+        <label for="gm-notes" class="block text-xs font-medium text-slate-700 mb-1">หมายเหตุ (ไม่บังคับ)</label>
+        <input id="gm-notes" type="text" placeholder="เช่น วัดที่โรงเรียน / โรงพยาบาล" class="w-full px-3 py-2.5 rounded-xl text-sm border border-slate-300 bg-slate-50 text-slate-900" />
+      </div>
+      <p id="gm-error" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeAddGrowthModal()" class="px-4 py-2 rounded-xl text-xs font-medium border border-slate-300 text-slate-700">ยกเลิก</button>
+        <button type="submit" id="gm-submit-btn" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-60">บันทึกลง Supabase</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Supabase Settings Modal (Approach A: stored in localStorage only) -->
+  <div id="familyCfgModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="familyCfgForm" class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-base font-heading font-bold text-slate-900">ตั้งค่า Supabase (เก็บใน localStorage)</h2>
+          <p class="text-xs text-slate-500">ไม่มี API Key หรือข้อมูลส่วนบุคคลถูกเก็บใน GitHub</p>
+        </div>
+        <button type="button" onclick="closeFamilyCfgModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">Supabase URL</label>
+        <input id="fc-sb-url" type="url" required placeholder="https://<project-ref>.supabase.co" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 bg-slate-50 text-slate-900" />
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">Supabase Publishable / Anon Key</label>
+        <input id="fc-sb-key" type="password" required placeholder="sb_publishable_... หรือ anon key" class="w-full px-3 py-2 rounded-xl text-sm border border-slate-300 bg-slate-50 text-slate-900" />
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">วันเกิดคนที่ 1 (ไม่บังคับ)</label>
+          <input id="fc-dob-peam" type="date" class="w-full px-2.5 py-2 rounded-xl text-xs border border-slate-300 bg-slate-50 text-slate-900" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-600 mb-1">วันเกิดคนที่ 2 (ไม่บังคับ)</label>
+          <input id="fc-dob-pie" type="date" class="w-full px-2.5 py-2 rounded-xl text-xs border border-slate-300 bg-slate-50 text-slate-900" />
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500">ใส่วันเกิดไว้ในเบราว์เซอร์เพื่อให้กราฟคำนวณอายุเทียบเกณฑ์กรมอนามัยได้อย่างแม่นยำ</p>
+      <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+        <button type="button" onclick="openFamilyDataModal(); closeFamilyCfgModal();" class="text-xs text-slate-500 underline hover:text-slate-700">นำเข้า JSON (Local)</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeFamilyCfgModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-300 text-slate-700">ยกเลิก</button>
+          <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-heading font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">บันทึก &amp; ซิงก์</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Local Data Import Modal (optional fallback) -->
   <div id="familyDataModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 shadow-xl">
       <h2 class="text-base font-heading font-bold text-slate-900 mb-1">จัดการข้อมูลครอบครัว (LocalStorage)</h2>
@@ -1197,6 +1410,110 @@
     </div>
   </div>
   <script>
+    function openAddGrowthModal() {
+      const sel = document.getElementById('gm-member');
+      sel.options[0].textContent = `👦 ${CHILDREN_PROFILES.peam.shortName} (${CHILDREN_PROFILES.peam.nicknameEnDb || 'Bhim'})`;
+      sel.options[1].textContent = `👧 ${CHILDREN_PROFILES.pie.shortName} (${CHILDREN_PROFILES.pie.nicknameEnDb || 'Pi'})`;
+      if (currentChild === 'peam' || currentChild === 'pie') sel.value = currentChild;
+      document.getElementById('gm-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('gm-weight').value = '';
+      document.getElementById('gm-height').value = '';
+      document.getElementById('gm-notes').value = '';
+      const err = document.getElementById('gm-error');
+      err.classList.add('hidden');
+      err.textContent = '';
+      document.getElementById('addGrowthModal').classList.remove('hidden');
+    }
+    function closeAddGrowthModal() {
+      document.getElementById('addGrowthModal').classList.add('hidden');
+    }
+
+    document.getElementById('addGrowthForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('gm-error');
+      errEl.classList.add('hidden');
+
+      const cfg = getSupabaseCfg();
+      if (!cfg.url || !cfg.anonKey) {
+        closeAddGrowthModal();
+        showToast('กรุณาตั้งค่า Supabase URL และ Key ก่อนบันทึกข้อมูล', 'warning');
+        openFamilyCfgModal();
+        return;
+      }
+
+      const slot = document.getElementById('gm-member').value;
+      const prof = CHILDREN_PROFILES[slot];
+      const measuredDate = document.getElementById('gm-date').value;
+      const weightRaw = document.getElementById('gm-weight').value.trim();
+      const heightRaw = document.getElementById('gm-height').value.trim();
+      const notes = document.getElementById('gm-notes').value.trim();
+
+      if (weightRaw === '' && heightRaw === '') {
+        errEl.textContent = 'กรุณากรอกน้ำหนัก หรือ ส่วนสูง อย่างน้อย 1 ค่า';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const payload = {
+        member_name: prof.memberNameDb || (slot === 'peam' ? 'ภีม' : 'พาย'),
+        member_nickname_en: prof.nicknameEnDb || (slot === 'peam' ? 'Bhim' : 'Pi'),
+        measured_date: measuredDate,
+        weight_kg: weightRaw !== '' ? Number(weightRaw) : null,
+        height_cm: heightRaw !== '' ? Number(heightRaw) : null,
+        source: 'Manual Entry (Dashboard)',
+        notes: notes || null,
+      };
+
+      const btn = document.getElementById('gm-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+      try {
+        const res = await fetch(`${cfg.url}/rest/v1/${GROWTH_TABLE}`, {
+          method: 'POST',
+          headers: buildSupabaseHeaders(cfg.anonKey, {
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation',
+          }),
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          throw new Error(await extractSupabaseError(res));
+        }
+        closeAddGrowthModal();
+        showToast(`บันทึกข้อมูล ${payload.member_name} (${measuredDate}) ลง Supabase สำเร็จ`, 'success');
+        await fetchFromSupabase(false);
+      } catch (err) {
+        errEl.textContent = `บันทึกไม่สำเร็จ: ${err.message}`;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกลง Supabase';
+      }
+    });
+
+    function openFamilyCfgModal() {
+      const cfg = getSupabaseCfg();
+      document.getElementById('fc-sb-url').value = cfg.url || DEFAULT_SUPABASE_URL;
+      document.getElementById('fc-sb-key').value = cfg.anonKey || '';
+      document.getElementById('fc-dob-peam').value = cfg.dobPeam || '';
+      document.getElementById('fc-dob-pie').value = cfg.dobPie || '';
+      document.getElementById('familyCfgModal').classList.remove('hidden');
+    }
+    function closeFamilyCfgModal() {
+      document.getElementById('familyCfgModal').classList.add('hidden');
+    }
+    document.getElementById('familyCfgForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveSupabaseCfg({
+        url: document.getElementById('fc-sb-url').value,
+        anonKey: document.getElementById('fc-sb-key').value,
+        dobPeam: document.getElementById('fc-dob-peam').value,
+        dobPie: document.getElementById('fc-dob-pie').value,
+      });
+      closeFamilyCfgModal();
+      fetchFromSupabase(true);
+    });
+
     function openFamilyDataModal() {
       const cur = localStorage.getItem(FAMILY_DATA_STORAGE_KEY) || '';
       document.getElementById('familyJsonInput').value = cur;
