@@ -483,6 +483,7 @@
     const FAMILY_DATA_STORAGE_KEY = 'family_health_growth_local_v1';
     const FAMILY_SB_CFG_KEY = 'family_health_growth_supabase_cfg_v1';
     const DEFAULT_SUPABASE_URL = 'https://bopmxaeijkqywojdbeyo.supabase.co';
+    const DEFAULT_SUPABASE_KEY = 'sb_publishable_3waBeOpIAFt5cbINqmhPqg_J5L12q_-';
     const GROWTH_TABLE = 'growth_records';
     const VACCINE_TABLE = 'vaccination_records';
 
@@ -540,13 +541,13 @@
           const p = JSON.parse(raw);
           return {
             url: (p.url || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, ''),
-            anonKey: (p.anonKey || '').trim(),
+            anonKey: (p.anonKey || DEFAULT_SUPABASE_KEY).trim(),
             dobPeam: (p.dobPeam || '').trim(),
             dobPie: (p.dobPie || '').trim(),
           };
         }
       } catch {}
-      return { url: DEFAULT_SUPABASE_URL, anonKey: '', dobPeam: '', dobPie: '' };
+      return { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_KEY, dobPeam: '', dobPie: '' };
     }
 
     function saveSupabaseCfg(cfg) {
