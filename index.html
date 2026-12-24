@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Health & Growth Tracker</title>
+
+
+  <!-- Google Fonts: Prompt & Sarabun for clean, readable Thai typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['Prompt', 'sans-serif'],
+            sans: ['Sarabun', 'sans-serif'],
+          },
+          colors: {
+            peam: {
+              DEFAULT: '#2563EB',
+              light: '#EFF6FF',
+              border: '#BFDBFE',
+              dark: '#1D4ED8',
+            },
+            pie: {
+              DEFAULT: '#DB2777',
+              light: '#FDF2F8',
+              border: '#FBCFE8',
+              dark: '#BE185D',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Prompt', sans-serif;
+    }
+    /* Custom scrollbar for responsive tables */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-100 selection:text-blue-900">
+
+
+  <!-- Top Navigation & Sticky Control Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        
+        <!-- Brand / Title -->
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-pink-600 flex items-center justify-center text-white shadow-md shrink-0">
+            <i data-lucide="heart-pulse" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+              🩺 Family Health & Growth Tracker
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              ระบบติดตามการเจริญเติบโตและประวัติการรับวัคซีนสำหรับคุณพ่อคุณแม่
+            </p>
+          </div>
+        </div>
+
+
+        <button type="button" onclick="openFamilyDataModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-sm">จัดการข้อมูล (Local)</button>
+        <!-- Child Selector Tabs -->
+        <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200/80" role="tablist" aria-label="เลือกสมาชิกในครอบครัว">
+          <button
+            id="btn-child-all"
+            onclick="setChildFilter('all')"
+            class="child-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium transition-all duration-200 flex items-center gap-1.5 bg-white text-slate-900 shadow-sm"
+          >
+            <span>👨‍👩‍👧‍👦 ทั้งหมด (เปรียบเทียบ 2 คน)</span>
+          </button>
+          <button
+            id="btn-child-peam"
+            onclick="setChildFilter('peam')"
+            class="child-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium transition-all duration-200 flex items-center gap-1.5 text-slate-600 hover:text-slate-900"
+          >
+            <span class="w-2.5 h-2.5 rounded-full bg-peam"></span>
+            <span>👦 สมาชิกคนที่ 1</span>
+          </button>
+          <button
+            id="btn-child-pie"
+            onclick="setChildFilter('pie')"
+            class="child-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-heading font-medium transition-all duration-200 flex items-center gap-1.5 text-slate-600 hover:text-slate-900"
+          >
+            <span class="w-2.5 h-2.5 rounded-full bg-pie"></span>
+            <span>👧 สมาชิกคนที่ 2</span>
+          </button>
+        </div>
+
+
+      </div>
+    </div>
+  </header>
+
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+
+    <!-- Profile Summary Banner (Contextual Info based on selected child) -->
+    <section id="profile-banner" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Populated dynamically via JS -->
+    </section>
+
+
+    <!-- TOP ZONE: 4 KPI Summary Cards -->
+    <section aria-label="สรุปข้อมูลสำคัญ" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      
+      <!-- Card 1: Latest Height -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-heading font-medium text-slate-500">ส่วนสูงล่าสุด</span>
+          <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+            <i data-lucide="ruler" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div id="kpi-height-content" class="space-y-2">
+          <!-- Dynamic Content -->
+        </div>
+      </div>
+
+
+      <!-- Card 2: Latest Weight -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-heading font-medium text-slate-500">น้ำหนักล่าสุด & สัดส่วน</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="scale" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div id="kpi-weight-content" class="space-y-2">
+          <!-- Dynamic Content -->
+        </div>
+      </div>
+
+
+      <!-- Card 3: Vaccination Completion -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-heading font-medium text-slate-500">ความครบถ้วนวัคซีนที่บันทึก</span>
+          <div class="w-9 h-9 rounded-xl bg-green-50 text-green-600 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div id="kpi-vaccine-content" class="space-y-2">
+          <!-- Dynamic Content -->
+        </div>
+      </div>
+
+
+      <!-- Card 4: Next Appointment -->
+      <div class="bg-gradient-to-br from-amber-50/90 to-orange-50/60 rounded-2xl border border-amber-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-sm font-heading font-semibold text-amber-900">นัดหมายวัคซีนถัดไป</span>
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+            <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+          </div>
+        </div>
+        <div id="kpi-appointment-content" class="space-y-1.5">
+          <!-- Dynamic Content -->
+        </div>
+      </div>
+
+
+    </section>
+
+
+    <!-- MIDDLE ZONE: Growth Trend Charts (2 Columns) -->
+    <section aria-label="กราฟแนวโน้มการเจริญเติบโต" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      
+      <!-- Left Chart: Height Trend -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2 h-5 rounded-full bg-blue-600 inline-block"></span>
+              Trend ส่วนสูง (ซม.) เทียบเกณฑ์กรมอนามัย
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">แสดงแถบเกณฑ์มาตรฐานเด็กไทย (P3 – P97) และเส้นค่าเฉลี่ยกลาง (P50)</p>
+          </div>
+          <div id="height-legend-badges" class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+            <!-- Dynamic Legend -->
+          </div>
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="heightChart"></canvas>
+        </div>
+        <p id="height-ref-caption" class="text-[11px] text-slate-500 mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5">
+          <!-- Dynamic Reference Note -->
+        </p>
+      </div>
+
+
+      <!-- Right Chart: Weight Trend -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2 h-5 rounded-full bg-pink-600 inline-block"></span>
+              Trend น้ำหนัก (กก.) เทียบเกณฑ์กรมอนามัย
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">แสดงแถบเกณฑ์มาตรฐานเด็กไทย (P3 – P97) และเส้นค่าเฉลี่ยกลาง (P50)</p>
+          </div>
+          <div id="weight-legend-badges" class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+            <!-- Dynamic Legend -->
+          </div>
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="weightChart"></canvas>
+        </div>
+        <p id="weight-ref-caption" class="text-[11px] text-slate-500 mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-1.5">
+          <!-- Dynamic Reference Note -->
+        </p>
+      </div>
+
+
+    </section>
+
+
+    <!-- BOTTOM ZONE: Vaccination Schedule & History Matrix -->
+    <section aria-label="แผนการฉีดวัคซีนและประวัติการรับวัคซีน" class="space-y-6">
+
+
+      <!-- Section A: Upcoming & Recommended Vaccination Plan (Highlighted) -->
+      <div id="upcoming-plan-section" class="bg-white rounded-2xl border-2 border-amber-300/80 shadow-sm overflow-hidden">
+        <div class="bg-gradient-to-r from-amber-50 via-orange-50/70 to-amber-50 px-5 py-4 border-b border-amber-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+              <i data-lucide="bell-ring" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">
+                ส่วนที่ A: แผนการฉีดวัคซีนที่ต้องทำ / นัดหมายถัดไป (Upcoming Plan)
+              </h2>
+              <p class="text-xs sm:text-sm text-amber-900/80">
+                นัดหมายสำคัญ: <strong>วันเสาร์ที่ 19 ธันวาคม 2569 เวลา 09:00 – 11:00 น.</strong> (บันทึกใน Google Calendar เรียบร้อยแล้ว)
+              </p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold bg-amber-100 text-amber-800 border border-amber-300 self-start sm:self-center">
+            <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+            <span id="upcoming-count-badge">6 รายการในแผน</span>
+          </span>
+        </div>
+
+
+        <div id="upcoming-cards-grid" class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 bg-amber-50/20">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+
+      <!-- Section B: Complete Vaccination Records Table with Filters & Search -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        
+        <!-- Table Header & Controls -->
+        <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="clipboard-list" class="w-5 h-5 text-slate-700"></i>
+              ส่วนที่ B: ตารางประวัติการรับวัคซีนทั้งหมดและแผนติดตาม
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              ข้อมูลอ้างอิงจากสมุดบันทึกสุขภาพเล่มจริงของสมาชิกในครอบครัว
+            </p>
+          </div>
+
+
+          <!-- Status Filter Buttons & Search Box -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            
+            <!-- Status Filter Pills -->
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/80" role="group" aria-label="กรองตามสถานะวัคซีน">
+              <button
+                id="btn-status-all"
+                onclick="setStatusFilter('all')"
+                class="status-tab px-3 py-1.5 rounded-lg text-xs font-heading font-medium transition-all bg-white text-slate-900 shadow-sm"
+              >
+                ทั้งหมด
+              </button>
+              <button
+                id="btn-status-completed"
+                onclick="setStatusFilter('completed')"
+                class="status-tab px-3 py-1.5 rounded-lg text-xs font-heading font-medium transition-all text-slate-600 hover:text-slate-900"
+              >
+                ✅ ฉีดแล้ว
+              </button>
+              <button
+                id="btn-status-scheduled"
+                onclick="setStatusFilter('scheduled')"
+                class="status-tab px-3 py-1.5 rounded-lg text-xs font-heading font-medium transition-all text-slate-600 hover:text-slate-900"
+              >
+                📅 แผน / รอฉีด
+              </button>
+            </div>
+
+
+            <!-- Search Input -->
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input
+                type="text"
+                id="vaccine-search"
+                oninput="handleSearch(this.value)"
+                placeholder="ค้นหาชื่อวัคซีน, กลุ่มโรค, ยี่ห้อ..."
+                class="w-full sm:w-64 pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 focus:bg-white transition-all"
+              />
+              <button
+                id="clear-search-btn"
+                onclick="clearSearch()"
+                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                title="ล้างคำค้นหา"
+              >
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+
+          </div>
+        </div>
+
+
+        <!-- Responsive Table Container -->
+        <div class="overflow-x-auto table-scroll">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/90 border-b border-slate-200 text-xs font-heading font-semibold text-slate-600 uppercase tracking-wider">
+                <th class="py-3.5 px-4 whitespace-nowrap">สมาชิก</th>
+                <th class="py-3.5 px-4 min-w-[200px]">กลุ่มโรค</th>
+                <th class="py-3.5 px-4 whitespace-nowrap">เข็มที่</th>
+                <th class="py-3.5 px-4 whitespace-nowrap">รายการวัคซีน / ยี่ห้อ</th>
+                <th class="py-3.5 px-4 whitespace-nowrap">วันที่ฉีด / นัดหมาย</th>
+                <th class="py-3.5 px-4 whitespace-nowrap">อายุตอนรับ</th>
+                <th class="py-3.5 px-4 whitespace-nowrap">สถานะ</th>
+                <th class="py-3.5 px-4 min-w-[180px]">หมายเหตุ / Lot</th>
+              </tr>
+            </thead>
+            <tbody id="vaccine-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+
+
+        <!-- Empty State when no search match -->
+        <div id="empty-state" class="hidden py-12 px-4 text-center">
+          <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="search-x" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-heading font-medium text-slate-700">ไม่พบรายการวัคซีนที่ตรงกับเงื่อนไขการค้นหา</p>
+          <p class="text-xs text-slate-500 mt-1">ลองเปลี่ยนคำค้นหา หรือกดปุ่ม "ทั้งหมด" เพื่อดูรายการทั้งหมด</p>
+        </div>
+
+
+        <!-- Table Footer Summary -->
+        <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+          <span id="table-showing-text">แสดงทั้งหมด 45 รายการ</span>
+          <span>หมายเหตุ: อย่าลืมนำสมุดบันทึกสุขภาพเล่มสีชมพูของทั้งคู่ไปด้วยในวันนัด 19 ธ.ค. 2569</span>
+        </div>
+
+
+      </div>
+
+
+    </section>
+
+
+  </main>
+
+
+  <!-- Footer -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
+    Family Health & Growth Tracker — จัดทำเพื่อการติดตามสุขภาพและการเจริญเติบโตของสมาชิกในครอบครัว
+  </footer>
+
+
+  <!-- JavaScript Application Logic & Real Datasets -->
+  <script>
+    // =========================================================================
+    // 1. REAL DATASET: Profiles, Growth Trends, and Vaccination History
+    // =========================================================================
+
+
+    const FAMILY_DATA_STORAGE_KEY = 'family_health_growth_local_v1';
+    const DEFAULT_CHILDREN_PROFILES = {
+      peam: {
+        id: 'peam',
+        name: 'สมาชิกคนที่ 1 (Child 1)',
+        shortName: 'คนที่ 1',
+        emoji: '👦',
+        dob: '—',
+        ageText: 'รอเพิ่มข้อมูล',
+        birthStats: 'แรกเกิด: —',
+        latestHeight: 0,
+        heightPercentile: '—',
+        latestWeight: 0,
+        weightPercentile: '—',
+        proportionStatus: 'กรุณานำเข้าข้อมูลผ่านปุ่ม "จัดการข้อมูล (Local)"',
+        highlightNote: 'ไม่มีข้อมูลส่วนบุคคลถูกเก็บไว้ใน GitHub repository นี้',
+        color: '#2563EB',
+        bgLight: 'bg-blue-50/70',
+        borderClass: 'border-blue-200',
+        badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
+        nextApptShort: '—'
+      },
+      pie: {
+        id: 'pie',
+        name: 'สมาชิกคนที่ 2 (Child 2)',
+        shortName: 'คนที่ 2',
+        emoji: '👧',
+        dob: '—',
+        ageText: 'รอเพิ่มข้อมูล',
+        birthStats: 'แรกเกิด: —',
+        latestHeight: 0,
+        heightPercentile: '—',
+        latestWeight: 0,
+        weightPercentile: '—',
+        proportionStatus: 'กรุณานำเข้าข้อมูลผ่านปุ่ม "จัดการข้อมูล (Local)"',
+        highlightNote: 'ไม่มีข้อมูลส่วนบุคคลถูกเก็บไว้ใน GitHub repository นี้',
+        color: '#DB2777',
+        bgLight: 'bg-pink-50/70',
+        borderClass: 'border-pink-200',
+        badgeClass: 'bg-pink-100 text-pink-800 border-pink-200',
+        nextApptShort: '—'
+      }
+    };
+    const DEFAULT_GROWTH_DATA = { peam: [], pie: [] };
+    const DEFAULT_VACCINE_RECORDS = [];
+
+    function loadFamilyLocalData() {
+      try {
+        const raw = localStorage.getItem(FAMILY_DATA_STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch { return null; }
+    }
+    const _localFamily = loadFamilyLocalData();
+    const CHILDREN_PROFILES = (_localFamily && _localFamily.profiles) ? _localFamily.profiles : DEFAULT_CHILDREN_PROFILES;
+
+
+    // Growth Data Points (Age in months as X-axis for accurate proportional scaling)
+    const GROWTH_DATA = (_localFamily && _localFamily.growthData) ? _localFamily.growthData : DEFAULT_GROWTH_DATA;
+
+
+    // Thai Department of Health (กรมอนามัย พ.ศ. 2564) Standard Growth Reference Curves
+    const THAI_GROWTH_STANDARDS = {
+      boys: {
+        months: [0, 6, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 122],
+        height: {
+          p97: [53.7, 71.9, 80.5, 93.2, 103.5, 111.7, 119.2, 126.2, 133.0, 139.6, 146.2, 152.9, 154.0],
+          p50: [49.9, 67.6, 75.7, 87.1, 96.1, 103.3, 110.0, 116.0, 121.7, 127.3, 132.6, 137.8, 138.7],
+          p3:  [46.1, 63.3, 71.0, 81.0, 88.7, 94.9, 100.7, 105.9, 110.5, 115.0, 119.1, 122.9, 123.5]
+        },
+        weight: {
+          p97: [4.4, 9.8, 12.0, 15.3, 18.3, 21.2, 24.2, 27.5, 31.3, 35.8, 41.2, 47.6, 48.8],
+          p50: [3.3, 7.9, 9.6, 12.2, 14.3, 16.3, 18.3, 20.5, 22.9, 25.4, 28.1, 31.2, 31.8],
+          p3:  [2.5, 6.4, 7.7, 9.7, 11.3, 12.7, 14.1, 15.6, 17.2, 18.9, 20.8, 22.9, 23.3]
+        }
+      },
+      girls: {
+        months: [0, 6, 12, 24, 36, 48, 60, 72, 84, 86],
+        height: {
+          p97: [52.9, 70.3, 79.2, 92.2, 102.7, 111.3, 118.9, 126.0, 132.8, 134.0],
+          p50: [49.1, 65.7, 74.0, 85.7, 95.1, 102.7, 109.4, 115.5, 121.3, 122.3],
+          p3:  [45.4, 61.2, 68.9, 79.3, 87.4, 94.1, 100.0, 105.0, 109.8, 110.6]
+        },
+        weight: {
+          p97: [4.2, 9.3, 11.5, 14.8, 18.1, 21.5, 24.9, 28.6, 32.8, 33.6],
+          p50: [3.2, 7.3, 8.9, 11.5, 13.9, 16.1, 18.2, 20.5, 23.0, 23.5],
+          p3:  [2.4, 5.7, 7.0, 9.0, 10.8, 12.3, 13.7, 15.1, 16.6, 16.9]
+        }
+      }
+    };
+
+
+    // Complete Vaccination Records (Real data from pink health books + upcoming schedule)
+    const VACCINE_RECORDS = (_localFamily && Array.isArray(_localFamily.vaccineRecords)) ? _localFamily.vaccineRecords : DEFAULT_VACCINE_RECORDS;
+
+
+    // =========================================================================
+    // 2. APPLICATION STATE & FILTER CONTROLLERS
+    // =========================================================================
+    let currentChild = 'all'; // 'all' | 'peam' | 'pie'
+    let currentStatus = 'all'; // 'all' | 'completed' | 'scheduled'
+    let searchQuery = '';
+    let heightChartInstance = null;
+    let weightChartInstance = null;
+
+
+    function setChildFilter(childId) {
+      currentChild = childId;
+      document.querySelectorAll('.child-tab').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.getElementById(`btn-child-${childId}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-600');
+        activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+      }
+      renderAll();
+    }
+
+
+    function setStatusFilter(status) {
+      currentStatus = status;
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.getElementById(`btn-status-${status}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-600');
+        activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+      }
+      renderVaccineTable();
+    }
+
+
+    function handleSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', searchQuery === '');
+      }
+      renderVaccineTable();
+    }
+
+
+    function clearSearch() {
+      const input = document.getElementById('vaccine-search');
+      if (input) input.value = '';
+      handleSearch('');
+    }
+
+
+    // =========================================================================
+    // 3. RENDER PROFILE BANNER
+    // =========================================================================
+    function renderProfileBanner() {
+      const container = document.getElementById('profile-banner');
+      const keys = currentChild === 'all' ? ['peam', 'pie'] : [currentChild];
+
+
+      container.className = keys.length === 1
+        ? 'grid grid-cols-1 gap-4'
+        : 'grid grid-cols-1 md:grid-cols-2 gap-4';
+
+
+      container.innerHTML = keys.map(key => {
+        const p = CHILDREN_PROFILES[key];
+        return `
+          <div class="rounded-2xl border ${p.borderClass} ${p.bgLight} p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+            <div class="flex items-start gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-white border ${p.borderClass} flex items-center justify-center text-2xl shadow-xs shrink-0">
+                ${p.emoji}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-base sm:text-lg font-heading font-bold text-slate-900">${p.name}</h2>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-heading font-semibold border ${p.badgeClass}">
+                    อายุ ${p.ageText}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">
+                  วันเกิด: <strong>${p.dob}</strong> • ${p.birthStats}
+                </p>
+                <p class="text-xs text-slate-700 mt-1.5 leading-relaxed">
+                  ✨ ${p.highlightNote}
+                </p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+
+    // =========================================================================
+    // 4. RENDER TOP KPI SUMMARY CARDS
+    // =========================================================================
+    function renderKPICards() {
+      const keys = currentChild === 'all' ? ['peam', 'pie'] : [currentChild];
+
+
+      // Card 1: Height
+      document.getElementById('kpi-height-content').innerHTML = keys.map(k => {
+        const p = CHILDREN_PROFILES[k];
+        return `
+          <div class="flex items-baseline justify-between gap-2 ${keys.length > 1 ? 'py-1 border-b last:border-b-0 border-slate-100' : ''}">
+            <div>
+              ${keys.length > 1 ? `<span class="text-xs font-heading font-semibold text-slate-500 mr-1.5">${p.emoji} ${p.shortName}:</span>` : ''}
+              <span class="text-xl sm:text-2xl font-heading font-bold text-slate-900">${p.latestHeight.toFixed(1)}</span>
+              <span class="text-xs font-medium text-slate-500">ซม.</span>
+            </div>
+            <span class="text-[11px] font-heading font-semibold px-2 py-0.5 rounded-md ${p.badgeClass}">
+              ${p.heightPercentile}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+
+      // Card 2: Weight
+      document.getElementById('kpi-weight-content').innerHTML = keys.map(k => {
+        const p = CHILDREN_PROFILES[k];
+        return `
+          <div class="flex items-baseline justify-between gap-2 ${keys.length > 1 ? 'py-1 border-b last:border-b-0 border-slate-100' : ''}">
+            <div>
+              ${keys.length > 1 ? `<span class="text-xs font-heading font-semibold text-slate-500 mr-1.5">${p.emoji} ${p.shortName}:</span>` : ''}
+              <span class="text-xl sm:text-2xl font-heading font-bold text-slate-900">${p.latestWeight.toFixed(1)}</span>
+              <span class="text-xs font-medium text-slate-500">กก.</span>
+            </div>
+            <span class="text-[11px] font-heading font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+              ${p.weightPercentile}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+
+      // Card 3: Vaccination Completion
+      document.getElementById('kpi-vaccine-content').innerHTML = keys.map(k => {
+        const p = CHILDREN_PROFILES[k];
+        const total = VACCINE_RECORDS.filter(v => v.child === k).length;
+        const done = VACCINE_RECORDS.filter(v => v.child === k && v.status === 'completed').length;
+        const pct = Math.round((done / total) * 100);
+        return `
+          <div class="${keys.length > 1 ? 'py-1 border-b last:border-b-0 border-slate-100' : ''}">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs font-heading font-semibold text-slate-600">${p.emoji} {done}/${total}</strong> รายการ</span>
+              <span class="text-sm font-heading font-bold text-green-700">${pct}%</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
+              <div class="h-full bg-green-500 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+
+      // Card 4: Next Appointment
+      const apptLines = keys.map(k => {
+        const p = CHILDREN_PROFILES[k];
+        return `<li class="text-xs text-amber-900 leading-snug"><strong>${p.emoji} ${p.shortName}:</strong> ${p.nextApptShort}</li>`;
+      }).join('');
+
+
+      document.getElementById('kpi-appointment-content').innerHTML = `
+        <div class="text-base sm:text-lg font-heading font-bold text-amber-950">
+          เสาร์ 19 ธ.ค. 2569
+        </div>
+        <p class="text-[11px] font-medium text-amber-800">เวลา 09:00 – 11:00 น. (อีก 4 วัน)</p>
+        <ul class="space-y-1 pt-1 border-t border-amber-200/70">
+          ${apptLines}
+        </ul>
+      `;
+    }
+
+
+    // =========================================================================
+    // 5. RENDER GROWTH CHARTS (Chart.js with Thai Ministry of Health Standards)
+    // =========================================================================
+    function formatMonthsToThaiAge(months) {
+      if (months === 0) return 'แรกเกิด';
+      if (months < 12) return `${months} ด.`;
+      const years = Math.floor(months / 12);
+      const remMonths = Math.round(months % 12);
+      return remMonths === 0 ? `${years} ปี` : `${years} ปี ${remMonths} ด.`;
+    }
+
+
+    // Interpolate Thai Median (P50) at any given month for exact tooltip comparison
+    function getInterpolatedMedian(gender, metric, targetMonth) {
+      const ref = THAI_GROWTH_STANDARDS[gender];
+      const mArr = ref.months;
+      const vArr = ref[metric].p50;
+
+
+      if (targetMonth <= mArr[0]) return vArr[0];
+      if (targetMonth >= mArr[mArr.length - 1]) return vArr[vArr.length - 1];
+
+
+      for (let i = 0; i < mArr.length - 1; i++) {
+        if (targetMonth >= mArr[i] && targetMonth <= mArr[i + 1]) {
+          const ratio = (targetMonth - mArr[i]) / (mArr[i + 1] - mArr[i]);
+          return vArr[i] + ratio * (vArr[i + 1] - vArr[i]);
+        }
+      }
+      return vArr[vArr.length - 1];
+    }
+
+
+    // Build Thai Department of Health Reference Band (P3 to P97) and Median (P50) datasets
+    function buildThaiStandardDatasets(gender, metric, genderLabel) {
+      const ref = THAI_GROWTH_STANDARDS[gender];
+      const p97Points = ref.months.map((m, idx) => ({
+        x: m,
+        y: ref[metric].p97[idx],
+        ageLabel: formatMonthsToThaiAge(m),
+        isRef: true
+      }));
+      const p50Points = ref.months.map((m, idx) => ({
+        x: m,
+        y: ref[metric].p50[idx],
+        ageLabel: formatMonthsToThaiAge(m),
+        isRef: true
+      }));
+      const p3Points = ref.months.map((m, idx) => ({
+        x: m,
+        y: ref[metric].p3[idx],
+        ageLabel: formatMonthsToThaiAge(m),
+        isRef: true
+      }));
+
+
+      return [
+        {
+          label: `เกณฑ์บน P97 (+2SD) ${genderLabel}`,
+          data: p97Points,
+          borderColor: 'rgba(16, 185, 129, 0.55)',
+          backgroundColor: 'rgba(16, 185, 129, 0.11)',
+          borderWidth: 1.5,
+          borderDash: [4, 4],
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.3,
+          fill: '+2', // Fill down to P3 dataset to form shaded normal zone
+          order: 10
+        },
+        {
+          label: `ค่าเฉลี่ยมาตรฐานไทย P50 ${genderLabel}`,
+          data: p50Points,
+          borderColor: '#059669',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.3,
+          fill: false,
+          order: 9
+        },
+        {
+          label: `เกณฑ์ล่าง P3 (-2SD) ${genderLabel}`,
+          data: p3Points,
+          borderColor: 'rgba(16, 185, 129, 0.55)',
+          backgroundColor: 'transparent',
+          borderWidth: 1.5,
+          borderDash: [4, 4],
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.3,
+          fill: false,
+          order: 11
+        }
+      ];
+    }
+
+
+    function renderCharts() {
+      const showPeam = currentChild === 'all' || currentChild === 'peam';
+      const showPie  = currentChild === 'all' || currentChild === 'pie';
+
+
+      // Reference gender: Boys when viewing Peam or Both (full 0-122m span), Girls when viewing Pie
+      const refGender = currentChild === 'pie' ? 'girls' : 'boys';
+      const refGenderLabel = currentChild === 'pie' ? '(เด็กหญิงไทย)' : (currentChild === 'peam' ? '(เด็กชายไทย)' : '(อ้างอิงเด็กไทย)');
+
+
+      // Update Legend Badges
+      const legendHTML = `
+        ${showPeam ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200"><span class="w-2 h-2 rounded-full bg-peam"></span>ภีม</span>` : ''}
+        ${showPie ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-pink-50 text-pink-700 border border-pink-200"><span class="w-2 h-2 rounded-full bg-pie"></span>พาย</span>` : ''}
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <span class="w-3 h-2 rounded-xs bg-emerald-400/40 border border-emerald-500 border-dashed"></span>
+          โซนสมส่วนไทย (P3–P97)
+        </span>
+      `;
+      document.getElementById('height-legend-badges').innerHTML = legendHTML;
+      document.getElementById('weight-legend-badges').innerHTML = legendHTML;
+
+
+      // Update Reference Captions under charts
+      const captionText = currentChild === 'all'
+        ? `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span> แถบสีเขียวอ่อนคือเกณฑ์มาตรฐานกรมอนามัย พ.ศ. 2564 (P3–P97) และเส้นประสีเขียวเข้มคือค่าเฉลี่ยกลางเด็กไทย (P50) • เลือกดูรายคนเพื่อเทียบเพศชาย/หญิงเฉพาะตัว`
+        : `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span> แถบสีเขียวอ่อนแสดงช่วงเกณฑ์ปกติ ${refGenderLabel} ตามมาตรฐานกรมอนามัย พ.ศ. 2564 (P3 ถึง P97) และเส้นประสีเขียวคือค่ากลาง P50`;
+      document.getElementById('height-ref-caption').innerHTML = captionText;
+      document.getElementById('weight-ref-caption').innerHTML = captionText;
+
+
+      // Build Datasets for Height
+      const heightDatasets = [
+        ...buildThaiStandardDatasets(refGender, 'height', refGenderLabel)
+      ];
+      if (showPeam) {
+        heightDatasets.push({
+          label: 'สมาชิกคนที่ 1 (ซม.)',
+          gender: 'boys',
+          data: GROWTH_DATA.peam.map(d => ({ x: d.months, y: d.height, ageLabel: d.ageLabel })),
+          borderColor: '#2563EB',
+          backgroundColor: 'rgba(37, 99, 235, 0.15)',
+          pointBackgroundColor: '#2563EB',
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 2,
+          pointRadius: 5,
+          pointHoverRadius: 7.5,
+          borderWidth: 3,
+          tension: 0.25,
+          fill: false,
+          order: 1
+        });
+      }
+      if (showPie) {
+        heightDatasets.push({
+          label: 'สมาชิกคนที่ 2 (ซม.)',
+          gender: 'girls',
+          data: GROWTH_DATA.pie.map(d => ({ x: d.months, y: d.height, ageLabel: d.ageLabel })),
+          borderColor: '#DB2777',
+          backgroundColor: 'rgba(219, 39, 119, 0.15)',
+          pointBackgroundColor: '#DB2777',
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 2,
+          pointRadius: 5,
+          pointHoverRadius: 7.5,
+          borderWidth: 3,
+          tension: 0.25,
+          fill: false,
+          order: 2
+        });
+      }
+
+
+      // Build Datasets for Weight
+      const weightDatasets = [
+        ...buildThaiStandardDatasets(refGender, 'weight', refGenderLabel)
+      ];
+      if (showPeam) {
+        weightDatasets.push({
+          label: 'สมาชิกคนที่ 1 (กก.)',
+          gender: 'boys',
+          data: GROWTH_DATA.peam.map(d => ({ x: d.months, y: d.weight, ageLabel: d.ageLabel })),
+          borderColor: '#2563EB',
+          backgroundColor: 'rgba(37, 99, 235, 0.15)',
+          pointBackgroundColor: '#2563EB',
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 2,
+          pointRadius: 5,
+          pointHoverRadius: 7.5,
+          borderWidth: 3,
+          tension: 0.25,
+          fill: false,
+          order: 1
+        });
+      }
+      if (showPie) {
+        weightDatasets.push({
+          label: 'สมาชิกคนที่ 2 (กก.)',
+          gender: 'girls',
+          data: GROWTH_DATA.pie.map(d => ({ x: d.months, y: d.weight, ageLabel: d.ageLabel })),
+          borderColor: '#DB2777',
+          backgroundColor: 'rgba(219, 39, 119, 0.15)',
+          pointBackgroundColor: '#DB2777',
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 2,
+          pointRadius: 5,
+          pointHoverRadius: 7.5,
+          borderWidth: 3,
+          tension: 0.25,
+          fill: false,
+          order: 2
+        });
+      }
+
+
+      const maxMonths = currentChild === 'pie' ? 90 : 126;
+
+
+      const commonOptions = (yLabel, unit, metricKey) => ({
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'nearest',
+          intersect: false,
+          axis: 'xy'
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            backgroundColor: 'rgba(15, 23, 42, 0.96)',
+            titleFont: { family: 'Prompt', size: 13, weight: '600' },
+            bodyFont: { family: 'Sarabun', size: 13 },
+            padding: 12,
+            cornerRadius: 10,
+            callbacks: {
+              title: function(context) {
+                const item = context[0];
+                const raw = item.raw;
+                if (raw.isRef) {
+                  return `${item.dataset.label} • อายุ ${raw.ageLabel}`;
+                }
+                return `${item.dataset.label.split(' ')[0]} • อายุ ${raw.ageLabel}`;
+              },
+              label: function(context) {
+                const raw = context.raw;
+                const val = context.parsed.y.toFixed(unit === 'กก.' ? 2 : 1);
+                if (raw.isRef) {
+                  return ` เกณฑ์อ้างอิง: ${val} ${unit}`;
+                }
+                return ` ${yLabel}จริง: ${val} ${unit}`;
+              },
+              afterLabel: function(context) {
+                const raw = context.raw;
+                if (raw.isRef) return null;
+                const gender = context.dataset.gender || 'boys';
+                const median = getInterpolatedMedian(gender, metricKey, raw.x);
+                const diff = context.parsed.y - median;
+                const sign = diff >= 0 ? '+' : '';
+                const genderTxt = gender === 'boys' ? 'เด็กชายไทย' : 'เด็กหญิงไทย';
+                return ` เทียบค่ากลาง P50 (${genderTxt} ${median.toFixed(1)} ${unit}): ${sign}${diff.toFixed(1)} ${unit}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            type: 'linear',
+            min: 0,
+            max: maxMonths,
+            title: {
+              display: true,
+              text: 'ช่วงอายุ (เดือน / ปี)',
+              font: { family: 'Prompt', size: 12, weight: '500' },
+              color: '#64748B'
+            },
+            ticks: {
+              stepSize: 12,
+              font: { family: 'Sarabun', size: 11 },
+              color: '#64748B',
+              callback: function(value) {
+                return formatMonthsToThaiAge(value);
+              }
+            },
+            grid: {
+              color: '#F1F5F9'
+            }
+          },
+          y: {
+            title: {
+              display: true,
+              text: `{unit})`,
+              font: { family: 'Prompt', size: 12, weight: '500' },
+              color: '#64748B'
+            },
+            ticks: {
+              font: { family: 'Sarabun', size: 11 },
+              color: '#64748B'
+            },
+            grid: {
+              color: '#F1F5F9'
+            }
+          }
+        }
+      });
+
+
+      // Destroy old instances before recreating
+      if (heightChartInstance) heightChartInstance.destroy();
+      if (weightChartInstance) weightChartInstance.destroy();
+
+
+      const ctxHeight = document.getElementById('heightChart').getContext('2d');
+      heightChartInstance = new Chart(ctxHeight, {
+        type: 'line',
+        data: { datasets: heightDatasets },
+        options: commonOptions('ส่วนสูง', 'ซม.', 'height')
+      });
+
+
+      const ctxWeight = document.getElementById('weightChart').getContext('2d');
+      weightChartInstance = new Chart(ctxWeight, {
+        type: 'line',
+        data: { datasets: weightDatasets },
+        options: commonOptions('น้ำหนัก', 'กก.', 'weight')
+      });
+    }
+
+
+    // =========================================================================
+    // 6. RENDER UPCOMING PLAN (SECTION A) & VACCINATION TABLE (SECTION B)
+    // =========================================================================
+    function renderUpcomingPlan() {
+      const grid = document.getElementById('upcoming-cards-grid');
+      const countBadge = document.getElementById('upcoming-count-badge');
+
+
+      const upcomingItems = VACCINE_RECORDS.filter(v => {
+        const matchChild = currentChild === 'all' || v.child === currentChild;
+        return v.status === 'scheduled' && matchChild;
+      });
+
+
+      countBadge.textContent = `${upcomingItems.length} รายการในแผน`;
+
+
+      grid.innerHTML = upcomingItems.map(item => {
+        const isPeam = item.child === 'peam';
+        const childBadge = isPeam
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-heading font-semibold bg-blue-100 text-blue-800 border border-blue-200">👦 ${CHILDREN_PROFILES.peam.shortName}</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-heading font-semibold bg-pink-100 text-pink-800 border border-pink-200">👧 ${CHILDREN_PROFILES.pie.shortName}</span>`;
+
+
+        const cardBorder = item.priority
+          ? 'border-amber-400 bg-white ring-2 ring-amber-400/20 shadow-sm'
+          : 'border-slate-200 bg-white';
+
+
+        return `
+          <div class="rounded-xl border ${cardBorder} p-4 flex flex-col justify-between gap-3 transition-all hover:shadow-md">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                ${childBadge}
+                ${item.priority
+                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-heading font-bold bg-amber-500 text-white">📅 นัด 19 ธ.ค. 69</span>`
+                  : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-heading font-medium bg-amber-100 text-amber-800">แผนติดตาม</span>`
+                }
+              </div>
+              <h3 class="text-sm font-heading font-bold text-slate-900 leading-snug">
+                ${item.disease}
+              </h3>
+              <p class="text-xs text-slate-600 mt-1">
+                <strong>ชนิด/ยี่ห้อ:</strong> ${item.brand} • <strong>เข็ม:</strong> ${item.dose}
+              </p>
+            </div>
+            <div class="pt-2.5 border-t border-slate-100 flex flex-col gap-1 text-xs">
+              <div class="flex items-center justify-between text-amber-900 font-medium">
+                <span>กำหนดการ: ${item.date}</span>
+                <span class="text-slate-500">อายุ ${item.age}</span>
+              </div>
+              <p class="text-[11px] text-slate-500">📝 ${item.note}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+
+    function renderVaccineTable() {
+      const tbody = document.getElementById('vaccine-table-body');
+      const emptyState = document.getElementById('empty-state');
+      const showingText = document.getElementById('table-showing-text');
+
+
+      const filtered = VACCINE_RECORDS.filter(item => {
+        const matchChild = currentChild === 'all' || item.child === currentChild;
+        const matchStatus = currentStatus === 'all' || item.status === currentStatus;
+        const matchSearch =
+          searchQuery === '' ||
+          item.disease.toLowerCase().includes(searchQuery) ||
+          item.brand.toLowerCase().includes(searchQuery) ||
+          item.dose.toLowerCase().includes(searchQuery) ||
+          item.note.toLowerCase().includes(searchQuery) ||
+          item.date.toLowerCase().includes(searchQuery);
+
+
+        return matchChild && matchStatus && matchSearch;
+      });
+
+
+      showingText.textContent = `แสดง ${filtered.length} รายการ (จากทั้งหมด ${VACCINE_RECORDS.length} รายการ)`;
+
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+
+      emptyState.classList.add('hidden');
+
+
+      tbody.innerHTML = filtered.map(item => {
+        const isPeam = item.child === 'peam';
+        const isCompleted = item.status === 'completed';
+
+
+        const memberPill = isPeam
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-peam"></span>ภีม</span>`
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-pink-50 text-pink-700 border border-pink-200 whitespace-nowrap"><span class="w-2 h-2 rounded-full bg-pie"></span>พาย</span>`;
+
+
+        const statusBadge = isCompleted
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-green-50 text-green-700 border border-green-200 whitespace-nowrap">✅ ฉีดแล้ว</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-heading font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">📅 แผน / รอฉีด</span>`;
+
+
+        const rowHighlight = !isCompleted ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'hover:bg-slate-50/80';
+
+
+        return `
+          <tr class="${rowHighlight} transition-colors">
+            <td class="py-3 px-4 align-top">${memberPill}</td>
+            <td class="py-3 px-4 align-top font-semibold text-slate-900">${item.disease}</td>
+            <td class="py-3 px-4 align-top text-slate-700 whitespace-nowrap">${item.dose}</td>
+            <td class="py-3 px-4 align-top font-medium text-slate-800 whitespace-nowrap">${item.brand}</td>
+            <td class="py-3 px-4 align-top whitespace-nowrap {item.date}</td>
+            <td class="py-3 px-4 align-top text-slate-600 whitespace-nowrap">${item.age}</td>
+            <td class="py-3 px-4 align-top">${statusBadge}</td>
+            <td class="py-3 px-4 align-top text-xs text-slate-500">${item.note}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+
+    // =========================================================================
+    // 7. MASTER RENDER & INITIALIZATION
+    // =========================================================================
+    function renderAll() {
+      renderProfileBanner();
+      renderKPICards();
+      renderCharts();
+      renderUpcomingPlan();
+      renderVaccineTable();
+      // Re-initialize Lucide icons after DOM updates
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+
+  <!-- Local Data Import Modal (Approach A: stays in browser localStorage only) -->
+  <div id="familyDataModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 shadow-xl">
+      <h2 class="text-base font-heading font-bold text-slate-900 mb-1">จัดการข้อมูลครอบครัว (LocalStorage)</h2>
+      <p class="text-xs text-slate-500 mb-3">ข้อมูลเด็กและประวัติวัคซีนจะถูกเก็บเฉพาะในเบราว์เซอร์ของคุณเท่านั้น (ไม่อยู่ใน GitHub repository)</p>
+      <label class="block text-xs font-medium text-slate-700 mb-1">วาง JSON (รูปแบบ: <code>{ "profiles": {...}, "growthData": {...}, "vaccineRecords": [...] }</code>)</label>
+      <textarea id="familyJsonInput" rows="8" class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono bg-slate-50 text-slate-800" placeholder='{"profiles": {...}, "growthData": {"peam": [], "pie": []}, "vaccineRecords": []}'></textarea>
+      <div class="flex flex-wrap justify-between items-center gap-2 mt-4">
+        <button type="button" onclick="clearFamilyLocalData()" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 border border-rose-200 hover:bg-rose-50">ล้างข้อมูลในเครื่อง</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeFamilyDataModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-300 text-slate-700">ยกเลิก</button>
+          <button type="button" onclick="saveFamilyLocalData()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-blue-600 text-white hover:bg-blue-700">บันทึก &amp; รีโหลด</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function openFamilyDataModal() {
+      const cur = localStorage.getItem(FAMILY_DATA_STORAGE_KEY) || '';
+      document.getElementById('familyJsonInput').value = cur;
+      document.getElementById('familyDataModal').classList.remove('hidden');
+    }
+    function closeFamilyDataModal() {
+      document.getElementById('familyDataModal').classList.add('hidden');
+    }
+    function saveFamilyLocalData() {
+      try {
+        const parsed = JSON.parse(document.getElementById('familyJsonInput').value.trim());
+        localStorage.setItem(FAMILY_DATA_STORAGE_KEY, JSON.stringify(parsed));
+        location.reload();
+      } catch (e) {
+        alert('JSON ไม่ถูกต้อง: ' + e.message);
+      }
+    }
+    function clearFamilyLocalData() {
+      if (confirm('ต้องการล้างข้อมูลที่เก็บไว้ในเบราว์เซอร์นี้หรือไม่?')) {
+        localStorage.removeItem(FAMILY_DATA_STORAGE_KEY);
+        location.reload();
+      }
+    }
+  </script>
+</body>
+</html>
